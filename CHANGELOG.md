@@ -1,3 +1,21 @@
+### DynamicSurroundingsHuds-1.12.2-4.0.0 (not released yet)
+**Requirements**
+* Forge 2847+, OreLib-1.12.2-3.7.0+
+* Dynamic Surroundings is no longer needed; it works beside it as before
+
+**New from the 26.x line of Dynamic Surroundings**
+* Compass: new band and rose textures; the roses lie flat in front of you and turn with your heading
+* Clock: a pocket watch (classic or square) with ticking hands, a day and night window, and a window showing the season (with Serene Seasons) or the moon's phase; or the time and season as text above the hot bar, or both
+* Compass and watch can be shown in a side or corner of the screen while they are in the hot bar, and scaled
+* Light level overlay: numbers lie flat on the blocks and turn to read upright, a legend says what the colors mean, a new sky light mode, and it costs far less (it looks again only where something changed)
+* A compass or clock in a dimension where it can't work spins
+
+**Changes**
+* Config: one folding list with sliders, as Dynamic Surroundings 4.1.0's; settings from 3.6 are carried over
+* The compass and clock no longer show coordinates, biome, time of day or session time, as in the 26.x line
+* Serene Seasons' season clock now shows the watch and the time as well as the season
+* An overlay that fails is logged and the others carry on, rather than ending the game
+
 ### DynamicSurroundingsHuds-1.12.2-3.6.0.0
 **Requirements**
 * Forge 2779+

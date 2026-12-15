@@ -1,0 +1,92 @@
+# Dynamic Surroundings: HUDs 1.12.2 — working notes
+
+The HUDs split out of Dynamic Surroundings 1.12.2 (MIT, `LICENSE.md`; textures credited in `CREDITS.md`, which goes
+in the jar): a compass, a clock and pocket watch, the light level overlay, a potion HUD, and keys for the selection
+box and chunk borders. Mod id `dshuds`. Branch `OreCruncher/1.12.2-4.0.0` is 4.0.0: the build moved to Dynamic
+Surroundings 1.12.2's, the compass, clock and light levels are the 26.x line's, the config is OreLib's. It needs no
+Dynamic Surroundings (3.6 only named it for load order); it works beside it.
+
+## Build
+- Dynamic Surroundings 1.12.2's build, trimmed (no Mixin, bench or optional mods but Serene Seasons): RetroFuturaGradle
+  2.0.3 on Gradle 9.7, run on JDK 25; the mod compiles with JDK 17 at `--release 8` with Jabel (`var`, switch
+  expressions; no records) and runs and tests on Java 8. Git Bash:
+  `JAVA_HOME="/c/Program Files/Eclipse Adoptium/jdk-25.0.4.101-hotspot" ./gradlew build`
+- Jar: `build/libs/dynamicsurroundingshuds-forge-1.12.2-<version>.jar`. `runClient` is the dev client (`run/`),
+  `runObfClient` the release jar from `run/obfuscated/mods`, with `-PobfMods=<folder>` adding that folder's jars.
+- MCP `snapshot` `20171003`, as Dynamic Surroundings. `ModInfo.VERSION` and the rest come from `Tags`
+  (`injectTags`, from `gradle.properties`); `ModInfo.DEPENDENCIES` takes the OreLib version from `orelib_version`.
+- OreLib 3.7.0 is required (its `ConfigProcessor` enums and sliders, and the fold-out config screen,
+  `lib/gui/config`). Not released yet: `orelib_file` is empty, so the build uses the jar built in the checkout beside
+  this one (`../OreLib/build/libs`; build it there first), `-Porelib_jar=<jar>` picks another, and CI builds
+  `ORELIB_REF`'s branch. Set `orelib_file` once it is on CurseForge.
+- Serene Seasons is `compileOnly` (`sereneseasons_file`), named only in `compat/Seasons`' nested class once it is
+  loaded.
+- `version.json` is Forge's update file (`update_url`: `master`'s copy); `VersionJsonTests` fails a build whose
+  version isn't listed or that Forge's Gson can't read.
+- Tests: `./gradlew test` (JUnit 5), no game running. `ModOptionsMigrationTests` reads a 3.6 config file through
+  Forge's `Configuration`, whose file constructor asks FML for the game folder: the test sets
+  `FMLInjectionData.minecraftHome` by reflection.
+
+## Options (ModOptions)
+- OreLib's `ConfigProcessor`, as Dynamic Surroundings': categories `compassandclock`, `lightlevel`, `potionhud`,
+  `general`, shown in that order by `gui/HudsConfigGui` (a `GuiTreeConfig`; the screen itself is OreLib's, changed
+  there). Enum options are saved by name in lower case; ranged numbers marked `@Slider` are sliders
+  (`ModOptionsTests` checks each option and category has its name and tooltip in `en_us`, and each slider a range).
+- 3.6's Forge `@Config` file is read through: every option kept its language key, and moved ones have `@MovedFrom`
+  (old name, old category). The enums take an old int as its ordinal, so their constants stay in the old order:
+  `CompassStyle`'s `NONE` is last, `LightLevelMode`'s `BLOCK_SKY` before `SKY`. `ModOptions.migrate` handles what
+  `@MovedFrom` can't: a compass or clock switched off becomes the style `none`; the dropped options (compass
+  transparency and coordinate format, caution indicator, the clock category) are removed.
+  `ModOptionsMigrationTests` holds this.
+- New text goes in `en_us` only; `ru_ru` keeps the lines for options that still exist.
+
+## Following the 26.x line
+- The compass, clock, margin layout, overlay manager, light level overlay, `SectionWindow`, `ColorGradient`, the
+  config enums and the two test classes follow the 26.x line's (https://github.com/OreCruncher/DynamicSurroundingsFabric,
+  checkout `../DynamicSurroundingsFabric`), each with a marker above `package`:
+  `// 26.x source: common/src/main/java/org/orecruncher/dsurround/gui/overlay/ClockOverlay.java @ 9c13f29c0b`
+  (26.3 5.4.0's branch). The commit is the version ours matches. This repository has no `port-status.py`: to see
+  what changed there since, `git log 9c13f29c0b..<branch> -- <path>` in the 26.x checkout (Dynamic Surroundings'
+  `scripts/port-status.py --repo` can also be pointed at it).
+- Ported files keep 26.x's form (SPDX header naming this repository, four spaces); the rest keep the repository's
+  (tabs, long MIT header). Where ours departs from 26.x it says why in a comment there.
+- Left out of 26.x's overlays: the target portrait, the diagnostics overlay, item tags for compasses and clocks
+  (vanilla's compass; vanilla's clock and Serene Seasons' season clock).
+
+## Overlays
+- `gui/overlay/OverlayManager` ticks each overlay at the client tick's end and draws it after the whole HUD
+  (`RenderGameOverlayEvent.Post`, `ALL`), each guarded: one that throws is logged once ("failed ticking/drawing") and
+  the rest carry on. The potion HUD draws in vanilla's potion icons' place (`Pre`, `POTION_ICONS`), as before.
+- `GuiDraw` is what 26.x's drawing context gives: a blit at fractional positions from part of a texture, blended,
+  and vanilla's tooltip box at the GUI's depth.
+- Compass: shown while held (or, in the margin, while in the hot bar); it spins outside a surface world, as vanilla's
+  does. Roses are squashed by `cos(65°)` rather than tilted (the GUI's projection is orthographic).
+- Clock: the text above the hot bar (the time and Serene Seasons' season; the old coordinates, biome and session time
+  are gone, as on 26.x), and the pocket watch above the crosshair or in the margin. Its lower disc shows the season
+  where Serene Seasons gives the dimension seasons (`SeasonsConfig.isDimensionWhitelisted`), else the moon's phase.
+- `MarginLayout` places the compass and watch in a side or corner, and tells the light level legend how far up they
+  reach in the bottom right.
+
+## Light level overlay
+- F7 turns it on, Ctrl+F7 cycles the mode, Shift+F7 hides the safe blocks (the last two until a restart or the config
+  screen's Done). Off when the player leaves the world.
+- `LightLevelField` keeps what it found a section at a time (`lib/scanner/SectionWindow`): looked at again only where
+  a block, its light or its chunk changed, the nearest first, 12 a tick; light changes only re-read the light. It
+  hears of changes through an `IWorldEventListener` on each client world: block updates, `notifyLightSet` (each
+  block, marking its section) and `markBlockRangeForRenderUpdate` (how 1.12.2 says a chunk arrived). Only the
+  player's world, on the game's thread: Futurepack sets blocks in a client world of its own from its own thread.
+- Spawning: where vanilla's `ON_GROUND` placement allows (`WorldEntitySpawner.canCreatureTypeSpawnAtLocation`) and
+  the brighter of block light and the sky's is at most the Mob Spawn Light Threshold (7, `EntityMob`'s); caution
+  where only the sky keeps it above that. A thunderstorm darkens the sky by 10, night by up to 11. 1.12.2 has no
+  block light limit per dimension (26.x's `blockLimit`, passed as 15).
+- Drawing (`LightLevelRenderer`, at `RenderWorldLastEvent`): one batch of quads from `LightLevelAtlas`, the numbers
+  0 to 15 drawn once into a texture through OreLib's `GeneratedTexture` (a framebuffer read back, so stored bottom
+  row first: `sampledV`), before the frame (`RenderTickEvent` start). Redrawn after a resource reload or a change to
+  the Unicode font. Where framebuffers aren't safe (OptiFine, or switched off: `OpenGlUtil.areFrameBuffersSafe`)
+  each number is drawn with the font instead, as 3.6 did; that path hasn't been tried in game yet. A throw while
+  drawing turns the overlay off and is logged.
+- The legend (bottom right, off with F3) is translated: `dshuds.text.lightLevel.legend.*` (a test checks).
+
+## Keys
+- B toggles the selection box (OreLib's `EntityRendererUtil`), F9 the chunk borders, F7 the light levels; each
+  says so in chat unless Hide Chat Notices is on.
