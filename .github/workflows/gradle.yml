@@ -1,0 +1,84 @@
+# This workflow uses actions that are not certified by GitHub.
+# They are provided by a third-party and are governed by
+# separate terms of service, privacy policy, and support
+# documentation.
+# This workflow will build a Java project with Gradle and cache/restore any dependencies to improve the workflow execution time
+# For more information see: https://help.github.com/actions/language-and-framework-guides/building-and-testing-java-with-gradle
+
+name: Java CI with Gradle
+
+on: [push, pull_request, workflow_dispatch]
+
+# Node20 being deprecated. 24 will eventually become the default, but until then
+# shut up action.
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+  # Downloads retried more often and further apart than Gradle's 3 at 125 ms: a rate limit or a dropped connection
+  # failed whole runs
+  GRADLE_RETRY: -Dorg.gradle.internal.repository.max.retries=6 -Dorg.gradle.internal.repository.initial.backoff=2000
+  # The OreLib branch built when gradle.properties' orelib_file is empty (the OreLib this needs isn't on CurseForge
+  # yet): the build then uses the jar in an OreLib checkout beside this one, as it does locally
+  ORELIB_REF: OreCruncher/1.12.2-3.7.0
+
+jobs:
+  build:
+    # A push to a branch here runs the build already: its pull request's run would only download everything again
+    # at the same moment (Maven Central answers 429 to shared runners). Pull requests from forks still build
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+
+    runs-on: ubuntu-latest
+
+    steps:
+    # Checked out side by side, as build.gradle looks for ../OreLib/build/libs
+    - uses: actions/checkout@v7
+      with:
+        path: DynamicSurroundingsHuds
+    # Gradle runs on JDK 25 (RetroFuturaGradle needs it); the mod builds on a Java 8 toolchain, which Gradle
+    # downloads (the foojay resolver in settings.gradle)
+    - name: Set up JDK 25
+      uses: actions/setup-java@v6
+      with:
+        distribution: 'temurin'
+        java-version: '25'
+    - name: Is OreLib from CurseForge?
+      id: orelib
+      working-directory: DynamicSurroundingsHuds
+      run: |
+        if grep -Eq '^orelib_file *= *[0-9]+' gradle.properties; then
+          echo "local=false" >> "$GITHUB_OUTPUT"
+        else
+          echo "local=true" >> "$GITHUB_OUTPUT"
+        fi
+    - name: Check out OreLib
+      if: steps.orelib.outputs.local == 'true'
+      uses: actions/checkout@v7
+      with:
+        repository: OreCruncher/OreLib
+        ref: ${{ env.ORELIB_REF }}
+        path: OreLib
+    - name: Change wrapper permissions
+      run: |
+        chmod +x DynamicSurroundingsHuds/gradlew
+        if [ -f OreLib/gradlew ]; then chmod +x OreLib/gradlew; fi
+    - name: Setup Gradle
+      uses: gradle/actions/wrapper-validation@v6
+    # The cache is saved by pushes to any branch, not only the default one, so a branch's runs restore its
+    # dependencies (Jabel, the Minecraft and MCP data) rather than downloading them each time
+    - uses: gradle/actions/setup-gradle@v6
+      with:
+        cache-read-only: ${{ github.event_name == 'pull_request' }}
+    - name: Build OreLib
+      if: steps.orelib.outputs.local == 'true'
+      working-directory: OreLib
+      run: ./gradlew build -x test $GRADLE_RETRY
+    # build runs the unit tests (check -> test)
+    - name: Build and Test
+      working-directory: DynamicSurroundingsHuds
+      run: ./gradlew build $GRADLE_RETRY
+    - name: Upload Artifacts
+      uses: actions/upload-artifact@v7
+      with:
+        name: Dynamic Surroundings HUDs
+        path: |
+          DynamicSurroundingsHuds/build/libs/
+          !DynamicSurroundingsHuds/build/libs/*-dev.jar

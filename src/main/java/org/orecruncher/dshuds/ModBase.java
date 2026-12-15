@@ -36,7 +36,6 @@ import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.Mod.EventHandler;
 import net.minecraftforge.fml.common.Mod.Instance;
 import net.minecraftforge.fml.common.SidedProxy;
-import net.minecraftforge.fml.common.event.FMLFingerprintViolationEvent;
 import net.minecraftforge.fml.common.event.FMLInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLLoadCompleteEvent;
 import net.minecraftforge.fml.common.event.FMLPostInitializationEvent;
@@ -55,8 +54,7 @@ import net.minecraftforge.fml.common.network.FMLNetworkEvent.ClientDisconnection
 	dependencies = ModInfo.DEPENDENCIES,
 	version = ModInfo.VERSION,
 	acceptedMinecraftVersions = ModInfo.MINECRAFT_VERSIONS,
-	updateJSON = ModInfo.UPDATE_URL,
-	certificateFingerprint = ModInfo.FINGERPRINT
+	updateJSON = ModInfo.UPDATE_URL
 )
 //@formatter:on
 public class ModBase {
@@ -109,11 +107,6 @@ public class ModBase {
 	@EventHandler
 	public void loadCompleted(@Nonnull final FMLLoadCompleteEvent event) {
 		proxy.loadCompleted(event);
-	}
-
-	@EventHandler
-	public void onFingerprintViolation(@Nonnull final FMLFingerprintViolationEvent event) {
-		log().warn("Invalid fingerprint detected!");
 	}
 
 	////////////////////////
