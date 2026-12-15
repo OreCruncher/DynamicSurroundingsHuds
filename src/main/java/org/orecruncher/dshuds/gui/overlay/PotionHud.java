@@ -28,6 +28,7 @@ import java.util.Collection;
 
 import javax.annotation.Nonnull;
 
+import org.orecruncher.dshuds.ModBase;
 import org.orecruncher.dshuds.ModOptions;
 import org.orecruncher.dshuds.config.PotionHudAnchor;
 import org.orecruncher.lib.Color;
@@ -40,19 +41,23 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.ScaledResolution;
+import java.lang.reflect.Field;
+
 import net.minecraft.client.gui.inventory.GuiContainer;
 import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.InventoryEffectRenderer;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
+import net.minecraftforge.client.event.GuiContainerEvent;
+import net.minecraftforge.client.event.GuiScreenEvent;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import net.minecraftforge.client.event.RenderGameOverlayEvent.ElementType;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
+import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-//net.minecraft.client.renderer.InventoryEffectRenderer
 
 @SideOnly(Side.CLIENT)
 /**
@@ -176,6 +181,46 @@ public final class PotionHud extends Gui {
 		for (final PotionEffect effect : Ordering.natural().reverse().sortedCopy(collection)) {
 			if (!skipDisplay(effect))
 				this.potions.add(new PotionInfo(effect));
+		}
+	}
+
+	// InventoryEffectRenderer.hasActivePotionEffects: whether the inventory draws its potion list; null if not found
+	private static final Field INVENTORY_LIST = findInventoryListField();
+	private static boolean inventoryListFailed;
+
+	private static Field findInventoryListField() {
+		try {
+			return ObfuscationReflectionHelper.findField(InventoryEffectRenderer.class, "field_147045_u");
+		} catch (final Exception ex) {
+			ModBase.log().warn("Can't find the inventory's potion list flag; Hide Inventory Potion List won't work");
+			return null;
+		}
+	}
+
+	/**
+	 * Keeps the inventory where it is when there are potion effects (vanilla moves the creative inventory right to make
+	 * room for its list), with the list hidden (#2)
+	 */
+	@SubscribeEvent
+	public void potionShift(final GuiScreenEvent.PotionShiftEvent event) {
+		if (ModOptions.potionHud.hideInventoryList)
+			event.setCanceled(true);
+	}
+
+	/**
+	 * Hides the inventory's potion list (#2). The flag is cleared here, inside GuiContainer.drawScreen: after
+	 * GuiInventory.drawScreen sets it each frame, before InventoryEffectRenderer.drawScreen reads it to draw the list.
+	 */
+	@SubscribeEvent
+	public void hideInventoryList(final GuiContainerEvent.DrawForeground event) {
+		if (!ModOptions.potionHud.hideInventoryList || INVENTORY_LIST == null || inventoryListFailed
+				|| !(event.getGuiContainer() instanceof InventoryEffectRenderer))
+			return;
+		try {
+			INVENTORY_LIST.setBoolean(event.getGuiContainer(), false);
+		} catch (final Exception ex) {
+			inventoryListFailed = true;
+			ModBase.log().error("Can't hide the inventory's potion list", ex);
 		}
 	}
 

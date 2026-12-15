@@ -99,3 +99,5 @@ config.dshuds.potionhud.scale=Display Scale
 config.dshuds.potionhud.scale.tooltip=Size of the icons (lower is smaller)
 config.dshuds.potionhud.location=HUD Location
 config.dshuds.potionhud.location.tooltip=The corner of the screen the potion HUD is drawn in
+config.dshuds.potionhud.hideinventory=Hide Inventory Potion List
+config.dshuds.potionhud.hideinventory.tooltip=Hides the list of potion effects beside the inventory (and the creative inventory), which stays centered

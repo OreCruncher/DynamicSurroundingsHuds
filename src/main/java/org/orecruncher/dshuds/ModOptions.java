@@ -257,6 +257,12 @@ public final class ModOptions {
 		@Comment("The corner of the screen the potion HUD is drawn in")
 		@MovedFrom("anchor")
 		public static PotionHudAnchor anchor = PotionHudAnchor.TOP_LEFT;
+
+		@Option("Hide Inventory Potion List")
+		@DefaultValue("false")
+		@LangKey(PREFIX + ".potionhud.hideinventory")
+		@Comment("Hides the list of potion effects beside the inventory (and the creative inventory), which stays centered")
+		public static boolean hideInventoryList = false;
 	}
 
 	/**

@@ -15,6 +15,7 @@
 * The compass and clock no longer show coordinates, biome, time of day or session time, as in the 26.x line
 * Serene Seasons' season clock now shows the watch and the time as well as the season
 * An overlay that fails is logged and the others carry on, rather than ending the game
+* Hide Inventory Potion List: an option to hide the potion effects listed beside the inventory, which then stays centered (#2)
 
 **Fixes**
 * Potion icons that other mods draw themselves (Scaling Feast's) were invisible in the potion HUD (#13)

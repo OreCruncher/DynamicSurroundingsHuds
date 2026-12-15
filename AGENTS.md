@@ -68,6 +68,10 @@ Dynamic Surroundings (3.6 only named it for load order); it works beside it.
   newer `renderInventoryEffect(effect, gui, x, y, z)`. Forge's newer hooks call the deprecated ones, not the other
   way round: calling the deprecated `renderHUDEffect`/`renderInventoryEffect` missed mods overriding only the newer
   ones (Scaling Feast's icons were invisible, #13).
+- Hide Inventory Potion List (`potionHud.hideInventoryList`, #2): `PotionHud` clears `InventoryEffectRenderer`'s
+  `hasActivePotionEffects` (`field_147045_u`, by reflection) in `GuiContainerEvent.DrawForeground`, the one point
+  inside `drawScreen` after `GuiInventory` sets it each frame and before the list is drawn; and cancels
+  `PotionShiftEvent`, so the creative inventory isn't moved right for a list it no longer shows.
 - `GuiDraw` is what 26.x's drawing context gives: a blit at fractional positions from part of a texture, blended,
   and vanilla's tooltip box at the GUI's depth.
 - Compass: shown while held (or, in the margin, while in the hot bar); it spins outside a surface world, as vanilla's
