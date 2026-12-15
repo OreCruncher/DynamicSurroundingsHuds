@@ -72,8 +72,14 @@ Dynamic Surroundings (3.6 only named it for load order); it works beside it.
 - Compass: shown while held (or, in the margin, while in the hot bar); it spins outside a surface world, as vanilla's
   does. Roses are squashed by `cos(65°)` rather than tilted (the GUI's projection is orthographic).
 - Clock: the text above the hot bar (the time and Serene Seasons' season; the old coordinates, biome and session time
-  are gone, as on 26.x), and the pocket watch above the crosshair or in the margin. Its lower disc shows the season
-  where Serene Seasons gives the dimension seasons (`SeasonsConfig.isDimensionWhitelisted`), else the moon's phase.
+  are gone, as on 26.x), and the pocket watch above the crosshair or in the margin. Its lower disc shows the season,
+  else the moon's phase.
+- Seasons (`compat/Seasons`): with Dynamic Surroundings 4.1.0+ installed, its `api/ClientSeasons.subSeason(World)`
+  (0 early spring to 11 late winter, -1 none), found by reflection (a `MethodHandle`, once), so HUDs doesn't need it:
+  that is Serene Seasons where it gives the dimension seasons and Dynamic Surroundings' simulated seasons where they
+  are on. Without it, or with an older Dynamic Surroundings (logged once), Serene Seasons' own where
+  `SeasonsConfig.isDimensionWhitelisted`. A throw from Dynamic Surroundings is logged once and Serene's used from
+  then on. Keep the names: Dynamic Surroundings' `ClientSeasonsTests` holds its side to them.
 - `MarginLayout` places the compass and watch in a side or corner, and tells the light level legend how far up they
   reach in the bottom right.
 
@@ -100,11 +106,6 @@ Dynamic Surroundings (3.6 only named it for load order); it works beside it.
   from earlier held whatever a mod last set (Malisis Doors' Hi-tech door, drawn with its own matrices: whole sections
   went missing while it was in view, #4).
 - The legend (bottom right, off with F3) is translated: `dshuds.text.lightLevel.legend.*` (a test checks).
-
-## Known gaps
-- The clock's season knows only Serene Seasons, not Dynamic Surroundings 4.1.0's simulated seasons: with those, the
-  text shows no season and the watch the moon's phase. To do before 4.0.0, as an optional link (HUDs doesn't need
-  Dynamic Surroundings); Serene Seasons first where it gives the dimension seasons.
 
 ## Keys
 - B toggles the selection box (OreLib's `EntityRendererUtil`), F9 the chunk borders, F7 the light levels; each

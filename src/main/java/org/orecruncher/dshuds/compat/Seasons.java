@@ -3,9 +3,14 @@
 
 package org.orecruncher.dshuds.compat;
 
+import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.MethodType;
+
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
+import org.orecruncher.dshuds.ModBase;
 import org.orecruncher.lib.Localization;
 
 import net.minecraft.world.World;
@@ -17,16 +22,34 @@ import sereneseasons.api.season.SeasonHelper;
 import sereneseasons.config.SeasonsConfig;
 
 /**
- * The season where the player is, for the clock (the 26.x line's ISeasonalInformation, as far as the clock asks it):
- * Serene Seasons', in the dimensions it gives seasons to. Without it, or elsewhere, there are none, and the watch
- * shows the moon's phase.
+ * The season where the player is, for the clock (the 26.x line's ISeasonalInformation, as far as the clock asks it).
+ * <p>
+ * With Dynamic Surroundings installed, its answer (its ClientSeasons, asked by reflection, as this mod doesn't need
+ * it): Serene Seasons where it gives the dimension seasons, its own simulated seasons where they are on. Without it,
+ * or with one older than 4.1.0 (no ClientSeasons), Serene Seasons' own, in the dimensions it gives seasons to. Where
+ * there are none, the watch shows the moon's phase.
  */
 @SideOnly(Side.CLIENT)
 public final class Seasons {
 
     private static final boolean SERENE_SEASONS = Loader.isModLoaded("sereneseasons");
+    // Dynamic Surroundings' ClientSeasons.subSeason(World), or null without it (or with one too old to have it)
+    private static final MethodHandle DYNAMIC_SURROUNDINGS = findDynamicSurroundings();
+    private static boolean dynamicSurroundingsFailed;
 
     private Seasons() {
+    }
+
+    private static MethodHandle findDynamicSurroundings() {
+        if (!Loader.isModLoaded("dsurround"))
+            return null;
+        try {
+            var type = Class.forName("org.orecruncher.dsurround.api.ClientSeasons");
+            return MethodHandles.publicLookup().findStatic(type, "subSeason", MethodType.methodType(int.class, World.class));
+        } catch (ReflectiveOperationException | LinkageError e) {
+            ModBase.log().info("Dynamic Surroundings has no ClientSeasons (before 4.1.0): seasons from Serene Seasons only");
+            return null;
+        }
     }
 
     /**
@@ -34,7 +57,20 @@ public final class Seasons {
      */
     @Nullable
     public static Season of(@Nullable final World world) {
-        if (!SERENE_SEASONS || world == null)
+        if (world == null)
+            return null;
+        if (DYNAMIC_SURROUNDINGS != null && !dynamicSurroundingsFailed) {
+            try {
+                return Season.of((int) DYNAMIC_SURROUNDINGS.invokeExact(world));
+            } catch (VirtualMachineError fatal) {
+                throw fatal;
+            } catch (Throwable t) {
+                // Asked again no more; Serene Seasons' own from here on
+                dynamicSurroundingsFailed = true;
+                ModBase.log().error("Dynamic Surroundings' season failed; Serene Seasons' only from here on", t);
+            }
+        }
+        if (!SERENE_SEASONS)
             return null;
         return SereneSeasons.of(world);
     }
@@ -45,14 +81,21 @@ public final class Seasons {
     public static final class Season {
         public final int season;
         public final int subSeason;
-        private final SeasonType type;
-        private final SeasonType.SubType subType;
 
-        Season(@Nonnull final SeasonType type, @Nonnull final SeasonType.SubType subType) {
-            this.type = type;
-            this.subType = subType;
-            this.season = type.ordinal() - 1;
-            this.subSeason = subType == SeasonType.SubType.EARLY ? -1 : subType == SeasonType.SubType.LATE ? 1 : 0;
+        Season(final int season, final int subSeason) {
+            this.season = season;
+            this.subSeason = subSeason;
+        }
+
+        /**
+         * From a sub-season of the year, 0 early spring to 11 late winter (Dynamic Surroundings' ClientSeasons);
+         * null for anything else (-1, no seasons)
+         */
+        @Nullable
+        static Season of(final int yearSubSeason) {
+            if (yearSubSeason < 0 || yearSubSeason > 11)
+                return null;
+            return new Season(yearSubSeason / 3, yearSubSeason % 3 - 1);
         }
 
         /**
@@ -60,8 +103,10 @@ public final class Seasons {
          */
         @Nonnull
         public String translated() {
-            return Localization.format("dshuds.season.format", Localization.loadString("dshuds.season." + this.subType.getValue()),
-                    Localization.loadString("dshuds.season." + this.type.getValue()));
+            var type = SeasonType.values()[this.season + 1];
+            var part = SeasonType.SubType.values()[this.subSeason + 2];
+            return Localization.format("dshuds.season.format", Localization.loadString("dshuds.season." + part.getValue()),
+                    Localization.loadString("dshuds.season." + type.getValue()));
         }
     }
 
@@ -75,7 +120,9 @@ public final class Seasons {
             final SeasonType type = SeasonType.getSeasonType(state);
             if (type == SeasonType.NONE)
                 return null;
-            return new Season(type, SeasonType.getSeasonSubType(state));
+            final SeasonType.SubType sub = SeasonType.getSeasonSubType(state);
+            final int part = sub == SeasonType.SubType.EARLY ? -1 : sub == SeasonType.SubType.LATE ? 1 : 0;
+            return new Season(type.ordinal() - 1, part);
         }
     }
 }

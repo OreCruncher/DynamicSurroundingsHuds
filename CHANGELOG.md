@@ -5,7 +5,7 @@
 
 **New from the 26.x line of Dynamic Surroundings**
 * Compass: new band and rose textures; the roses lie flat in front of you and turn with your heading
-* Clock: a pocket watch (classic or square) with ticking hands, a day and night window, and a window showing the season (with Serene Seasons) or the moon's phase; or the time and season as text above the hot bar, or both
+* Clock: a pocket watch (classic or square) with ticking hands, a day and night window, and a window showing the season (with Serene Seasons, or Dynamic Surroundings 4.1.0's simulated seasons) or the moon's phase; or the time and season as text above the hot bar, or both
 * Compass and watch can be shown in a side or corner of the screen while they are in the hot bar, and scaled
 * Light level overlay: numbers lie flat on the blocks and turn to read upright, a legend says what the colors mean, a new sky light mode, and it costs far less (it looks again only where something changed)
 * A compass or clock in a dimension where it can't work spins
