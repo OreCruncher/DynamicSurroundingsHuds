@@ -169,6 +169,11 @@ processResources {
     ]
     inputs.properties(props)
     filesMatching('mcmod.info') { it.expand(props) }
+    // Dynamic Surroundings' Attributions screen lists each mod's assets/<namespace>/credits.md, as it does its own
+    from('CREDITS.md') {
+        into 'assets/dshuds'
+        rename { 'credits.md' }
+    }
 }
 
 jar {

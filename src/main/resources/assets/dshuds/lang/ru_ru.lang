@@ -4,7 +4,7 @@ dshuds.msg.dshuds=Dynamic Surroundings: HUDs
 
 # Обновления данных
 dshuds.metadata.Name=§3Dynamic Surroundings: HUDs
-dshuds.metadata.Credits=\n\n§eАтрибуты звука и текстуры§r в <INSERT HERE>\n\n
+dshuds.metadata.Credits=\n\n§eАтрибуты звука и текстуры§r в https://github.com/OreCruncher/DynamicSurroundingsHuds/blob/master/CREDITS.md\n\n
 dshuds.metadata.Authors=§6OreCruncher§r
 dshuds.metadata.Description=Различные HUDs из Динамического Окружения
 

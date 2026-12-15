@@ -1,7 +1,8 @@
 # Dynamic Surroundings: HUDs 1.12.2 — working notes
 
 The HUDs split out of Dynamic Surroundings 1.12.2 (MIT, `LICENSE.md`; textures credited in `CREDITS.md`, which goes
-in the jar): a compass, a clock and pocket watch, the light level overlay, a potion HUD, and keys for the selection
+in the jar, and as `assets/dshuds/credits.md` for Dynamic Surroundings' Attributions screen; `CreditsTests` checks
+every texture is named in it and that it has no HTML or code marks its Markdown parser can't show): a compass, a clock and pocket watch, the light level overlay, a potion HUD, and keys for the selection
 box and chunk borders. Mod id `dshuds`. Branch `OreCruncher/1.12.2-4.0.0` is 4.0.0: the build moved to Dynamic
 Surroundings 1.12.2's, the compass, clock and light levels are the 26.x line's, the config is OreLib's. It needs no
 Dynamic Surroundings (3.6 only named it for load order); it works beside it.
