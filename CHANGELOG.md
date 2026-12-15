@@ -16,6 +16,10 @@
 * Serene Seasons' season clock now shows the watch and the time as well as the season
 * An overlay that fails is logged and the others carry on, rather than ending the game
 
+**Fixes**
+* Potion icons that other mods draw themselves (Scaling Feast's) were invisible in the potion HUD (#13)
+* Light levels missing around Malisis Doors' Hi-tech doors, depending on where you looked (#4)
+
 ### DynamicSurroundingsHuds-1.12.2-3.6.0.0
 **Requirements**
 * Forge 2779+

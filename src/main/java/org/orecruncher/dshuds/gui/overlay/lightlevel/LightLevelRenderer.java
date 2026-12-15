@@ -11,6 +11,7 @@ import org.orecruncher.lib.gfx.OpenGlState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.Tessellator;
+import net.minecraft.client.renderer.culling.ClippingHelperImpl;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.util.EnumFacing;
@@ -42,7 +43,7 @@ final class LightLevelRenderer {
     private static final float[] CORNER_U = new float[4];
     private static final float[] CORNER_V = new float[4];
 
-    private final Frustum frustum = new Frustum();
+    private Frustum frustum;
 
     /**
      * Draws the numbers if the overlay is on. The camera is at the viewer's position, partway through the tick.
@@ -57,6 +58,10 @@ final class LightLevelRenderer {
 
         var manager = mc.getRenderManager();
         double camX = manager.viewerPosX, camY = manager.viewerPosY, camZ = manager.viewerPosZ;
+        // Worked out now, from the camera's matrices: vanilla's clipping helper is one shared instance, worked out
+        // again by whoever asks for it, and a mod drawing with matrices of its own (Malisis Doors' Hi-tech door, #4)
+        // left it set for those, so whole sections were culled while the door was in view
+        this.frustum = new Frustum(ClippingHelperImpl.getInstance());
         this.frustum.setPosition(camX, camY, camZ);
 
         float yaw = viewer.prevRotationYaw + (viewer.rotationYaw - viewer.prevRotationYaw) * partialTick;

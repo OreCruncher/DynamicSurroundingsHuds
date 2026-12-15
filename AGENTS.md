@@ -23,6 +23,12 @@ Dynamic Surroundings (3.6 only named it for load order); it works beside it.
   loaded.
 - `version.json` is Forge's update file (`update_url`: `master`'s copy); `VersionJsonTests` fails a build whose
   version isn't listed or that Forge's Gson can't read.
+- Test packs: `python scripts/test-pack.py <pack> [--list]` (Dynamic Surroundings' script, without the Mixin
+  provider) fetches a `scripts/test-packs/<pack>.json` list of Modrinth and CurseForge slugs into
+  `build/test-packs/<pack>`, and prints the run: `./gradlew runObfClient -PobfMods=build/test-packs/<pack>`.
+  CurseForge files from before loaders were tagged (Malisis', 2018) are taken too. `issues` holds the mods of open
+  issues (Scaling Feast, Malisis Doors); two of them bundle an old Mixin that fails alone, so it brings MixinBooter,
+  whose jar sorts first.
 - Tests: `./gradlew test` (JUnit 5), no game running. `ModOptionsMigrationTests` reads a 3.6 config file through
   Forge's `Configuration`, whose file constructor asks FML for the game folder: the test sets
   `FMLInjectionData.minecraftHome` by reflection.
@@ -57,6 +63,10 @@ Dynamic Surroundings (3.6 only named it for load order); it works beside it.
 - `gui/overlay/OverlayManager` ticks each overlay at the client tick's end and draws it after the whole HUD
   (`RenderGameOverlayEvent.Post`, `ALL`), each guarded: one that throws is logged once ("failed ticking/drawing") and
   the rest carry on. The potion HUD draws in vanilla's potion icons' place (`Pre`, `POTION_ICONS`), as before.
+- The potion HUD draws each effect as vanilla's inventory does: the status icon if the potion has one, then Forge's
+  newer `renderInventoryEffect(effect, gui, x, y, z)`. Forge's newer hooks call the deprecated ones, not the other
+  way round: calling the deprecated `renderHUDEffect`/`renderInventoryEffect` missed mods overriding only the newer
+  ones (Scaling Feast's icons were invisible, #13).
 - `GuiDraw` is what 26.x's drawing context gives: a blit at fractional positions from part of a texture, blended,
   and vanilla's tooltip box at the GUI's depth.
 - Compass: shown while held (or, in the margin, while in the hot bar); it spins outside a surface world, as vanilla's
@@ -85,7 +95,16 @@ Dynamic Surroundings (3.6 only named it for load order); it works beside it.
   the Unicode font. Where framebuffers aren't safe (OptiFine, or switched off: `OpenGlUtil.areFrameBuffersSafe`)
   each number is drawn with the font instead, as 3.6 did; that path hasn't been tried in game yet. A throw while
   drawing turns the overlay off and is logged.
+- Its sections are culled by a `Frustum` worked out each frame as drawing starts (`ClippingHelperImpl.getInstance()`
+  reads the GL matrices then): that helper is one shared instance, worked out again by whoever asks, and one kept
+  from earlier held whatever a mod last set (Malisis Doors' Hi-tech door, drawn with its own matrices: whole sections
+  went missing while it was in view, #4).
 - The legend (bottom right, off with F3) is translated: `dshuds.text.lightLevel.legend.*` (a test checks).
+
+## Known gaps
+- The clock's season knows only Serene Seasons, not Dynamic Surroundings 4.1.0's simulated seasons: with those, the
+  text shows no season and the watch the moon's phase. To do before 4.0.0, as an optional link (HUDs doesn't need
+  Dynamic Surroundings); Serene Seasons first where it gives the dimension seasons.
 
 ## Keys
 - B toggles the selection box (OreLib's `EntityRendererUtil`), F9 the chunk borders, F7 the light levels; each

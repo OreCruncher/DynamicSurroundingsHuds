@@ -230,19 +230,16 @@ public final class PotionHud extends Gui {
 			GlStateManager.color(1.0F, 1.0F, 1.0F, ModOptions.potionHud.transparency);
 			this.drawTexturedModalRect(guiLeft, guiTop, 0, 166, 140, 32);
 
+			// As vanilla's inventory draws an effect (InventoryEffectRenderer), which this looks like: the icon, then
+			// the potion's own drawing. Through Forge's newer renderInventoryEffect, which calls the deprecated one:
+			// a mod overriding only the newer one (Scaling Feast) had no icon when the deprecated ones were called (#13)
 			if (potion.hasStatusIcon()) {
 				final int l = potion.getStatusIconIndex();
 				this.drawTexturedModalRect(guiLeft + 6, guiTop + 7, 0 + l % 8 * 18, 198 + l / 8 * 18, 18, 18);
-			} else {
-				try {
-					potion.getPotion().renderHUDEffect(guiLeft + 3, guiTop + 4, potion.getPotionEffect(), mc, 1.0F);
-				} catch (final Exception ex) {
-					;
-				}
 			}
 
 			try {
-				potion.getPotion().renderInventoryEffect(guiLeft, guiTop, potion.getPotionEffect(), mc);
+				potion.getPotion().renderInventoryEffect(potion.getPotionEffect(), this, guiLeft, guiTop, this.zLevel);
 			} catch (final Exception ex) {
 				;
 			}
