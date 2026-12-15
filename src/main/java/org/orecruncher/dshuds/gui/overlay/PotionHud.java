@@ -22,13 +22,14 @@
  * THE SOFTWARE.
  */
 
-package org.orecruncher.dshuds.hud;
+package org.orecruncher.dshuds.gui.overlay;
 
 import java.util.Collection;
 
 import javax.annotation.Nonnull;
 
 import org.orecruncher.dshuds.ModOptions;
+import org.orecruncher.dshuds.config.PotionHudAnchor;
 import org.orecruncher.lib.Color;
 import org.orecruncher.lib.Localization;
 import org.orecruncher.lib.collections.ObjectArray;
@@ -37,6 +38,7 @@ import com.google.common.collect.Ordering;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
+import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.gui.inventory.GuiContainer;
 import net.minecraft.client.renderer.GlStateManager;
@@ -45,13 +47,20 @@ import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import net.minecraftforge.client.event.RenderGameOverlayEvent.ElementType;
+import net.minecraftforge.fml.common.eventhandler.EventPriority;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
 //net.minecraft.client.renderer.InventoryEffectRenderer
 
 @SideOnly(Side.CLIENT)
-public class PotionHUD extends GuiOverlay {
+/**
+ * Draws the player's potion effects in place of vanilla's icons in the top right corner: as the inventory shows them,
+ * name and time left, scaled and faded, in a corner of the screen. Or hides them. This line's own, the 26.x line has
+ * none.
+ */
+public final class PotionHud extends Gui {
 
 	private static final Color TEXT_POTION_NAME = Color.MC_WHITE;
 	private static final Color TEXT_POTION_NAME_BAD = Color.MC_RED;
@@ -89,14 +98,14 @@ public class PotionHUD extends GuiOverlay {
 				this.effectText = s1;
 				this.effectColor = (this.potion.isBadEffect() ? TEXT_POTION_NAME_BAD
 						: this.potionEffect.getIsAmbient() ? TEXT_POTION_NAME_AMBIENT : TEXT_POTION_NAME)
-								.rgbWithAlpha(ModOptions.potionHUD.transparency);
+								.rgbWithAlpha(ModOptions.potionHud.transparency);
 
 				final int threshold = this.potionEffect.getIsAmbient() ? 170 : 200;
 				final int duration = this.potionEffect.getDuration();
 
 				this.durationColor = (duration <= threshold
 						? (((duration / 10) & 1) != 0 ? TEXT_POTION_DURATION_LOW_DARK : TEXT_POTION_DURATION_LOW)
-						: TEXT_POTION_DURATION).rgbWithAlpha(ModOptions.potionHUD.transparency);
+						: TEXT_POTION_DURATION).rgbWithAlpha(ModOptions.potionHud.transparency);
 				this.durationText = Potion.getPotionDurationString(this.potionEffect, 1.0F);
 
 			} else {
@@ -151,13 +160,12 @@ public class PotionHUD extends GuiOverlay {
 		return Minecraft.getMinecraft().gameSettings.showDebugInfo;
 	}
 	
-	@Override
-	public void doTick(final int tickRef) {
+	void tick(final Minecraft client) {
 		this.potions.clear();
-		if (!ModOptions.potionHUD.enabled || ModOptions.potionHUD.none)
+		if (!ModOptions.potionHud.enabled || ModOptions.potionHud.none)
 			return;
 
-		final EntityPlayer player = Minecraft.getMinecraft().player;
+		final EntityPlayer player = client.player;
 		if (player == null)
 			return;
 
@@ -171,10 +179,10 @@ public class PotionHUD extends GuiOverlay {
 		}
 	}
 
-	@Override
-	public void doRender(final RenderGameOverlayEvent.Pre event) {
+	@SubscribeEvent(priority = EventPriority.LOWEST)
+	public void render(final RenderGameOverlayEvent.Pre event) {
 
-		if (ModOptions.potionHUD.none && event.getType() == ElementType.POTION_ICONS) {
+		if (ModOptions.potionHud.none && event.getType() == ElementType.POTION_ICONS) {
 			event.setCanceled(true);
 			return;
 		}
@@ -190,12 +198,12 @@ public class PotionHUD extends GuiOverlay {
 		}
 
 		final ScaledResolution resolution = event.getResolution();
-		final float GUITOP = ModOptions.potionHUD.topOffset;
-		final float GUILEFT = ModOptions.potionHUD.anchor == 0
-				? ModOptions.potionHUD.leftOffset
-				: resolution.getScaledWidth() - ModOptions.potionHUD.leftOffset
-						- 120 * ModOptions.potionHUD.scale;
-		final float SCALE = ModOptions.potionHUD.scale;
+		final float GUITOP = ModOptions.potionHud.topOffset;
+		final float GUILEFT = ModOptions.potionHud.anchor == PotionHudAnchor.TOP_LEFT
+				? ModOptions.potionHud.leftOffset
+				: resolution.getScaledWidth() - ModOptions.potionHud.leftOffset
+						- 120 * ModOptions.potionHud.scale;
+		final float SCALE = ModOptions.potionHud.scale;
 
 		final Minecraft mc = Minecraft.getMinecraft();
 		final FontRenderer font = mc.fontRenderer;
@@ -219,7 +227,7 @@ public class PotionHUD extends GuiOverlay {
 
 			mc.getTextureManager().bindTexture(GuiContainer.INVENTORY_BACKGROUND);
 
-			GlStateManager.color(1.0F, 1.0F, 1.0F, ModOptions.potionHUD.transparency);
+			GlStateManager.color(1.0F, 1.0F, 1.0F, ModOptions.potionHud.transparency);
 			this.drawTexturedModalRect(guiLeft, guiTop, 0, 166, 140, 32);
 
 			if (potion.hasStatusIcon()) {

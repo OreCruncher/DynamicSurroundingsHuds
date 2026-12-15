@@ -27,11 +27,10 @@ package org.orecruncher.dshuds.keyboard;
 import javax.annotation.Nonnull;
 
 import org.lwjgl.input.Keyboard;
-import org.orecruncher.dshuds.Environment;
 import org.orecruncher.dshuds.ModInfo;
 import org.orecruncher.dshuds.ModOptions;
-import org.orecruncher.dshuds.hud.LightLevelHUD;
-import org.orecruncher.dshuds.hud.LightLevelHUD.Mode;
+import org.orecruncher.dshuds.config.LightLevelMode;
+import org.orecruncher.dshuds.gui.overlay.OverlayManager;
 import org.orecruncher.lib.Localization;
 import org.orecruncher.lib.compat.EntityRendererUtil;
 
@@ -79,10 +78,10 @@ public class KeyHandler {
 			+ TextFormatting.BLUE + "] " + TextFormatting.RESET;
 
 	private static void sendPlayerMessage(final String fmt, final Object... parms) {
-		if (ModOptions.logging.hideChatNotices)
+		if (ModOptions.general.hideChatNotices)
 			return;
 
-		final EntityPlayer player = Environment.getPlayer();
+		final EntityPlayer player = Minecraft.getMinecraft().player;
 		if (player != null) {
 			final String txt = chatPrefix + Localization.format(fmt, parms);
 			player.sendMessage(new TextComponentString(txt));
@@ -108,24 +107,25 @@ public class KeyHandler {
 			sendPlayerMessage("dshuds.keybind.msg.ChunkBorder", getOnOff(result));
 		}
 
-		if (shouldHandle(LIGHTLEVEL_KEY)) {
+		final OverlayManager overlays = OverlayManager.instance();
+		if (shouldHandle(LIGHTLEVEL_KEY) && overlays != null) {
+			final boolean showing = overlays.lightLevels().isEnabled();
 			if (GuiScreen.isCtrlKeyDown()) {
-				// Only change mode when visible
-				if (LightLevelHUD.showHUD) {
-					ModOptions.lightLevelHUD.displayMode++;
-					if (ModOptions.lightLevelHUD.displayMode >= Mode.values().length)
-						ModOptions.lightLevelHUD.displayMode = 0;
+				// Only change mode when visible; until a restart or the config screen's Done
+				if (showing) {
+					final LightLevelMode[] modes = LightLevelMode.values();
+					ModOptions.lightLevel.mode = modes[(ModOptions.lightLevel.mode.ordinal() + 1) % modes.length];
 					sendPlayerMessage("dshuds.keybind.msg.LLDisplayMode",
-							Mode.getMode(ModOptions.lightLevelHUD.displayMode).name());
+							Localization.loadString("dshuds.text.lightLevel.legend.mode." + ModOptions.lightLevel.mode.name()));
 				}
 			} else if (GuiScreen.isShiftKeyDown()) {
-				if (LightLevelHUD.showHUD) {
-					ModOptions.lightLevelHUD.hideSafe = !ModOptions.lightLevelHUD.hideSafe;
-					sendPlayerMessage("dshuds.keybind.msg.LLSafeBlocks", getOnOff(ModOptions.lightLevelHUD.hideSafe));
+				if (showing) {
+					ModOptions.lightLevel.hideSafe = !ModOptions.lightLevel.hideSafe;
+					sendPlayerMessage("dshuds.keybind.msg.LLSafeBlocks", getOnOff(ModOptions.lightLevel.hideSafe));
 				}
 			} else {
-				LightLevelHUD.showHUD = !LightLevelHUD.showHUD;
-				sendPlayerMessage("dshuds.keybind.msg.LLDisplay", getOnOff(LightLevelHUD.showHUD));
+				overlays.lightLevels().toggle();
+				sendPlayerMessage("dshuds.keybind.msg.LLDisplay", getOnOff(overlays.lightLevels().isEnabled()));
 			}
 		}
 

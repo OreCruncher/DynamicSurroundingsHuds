@@ -32,6 +32,7 @@ public final class ModInfo {
 	public static final String VERSION = Tags.VERSION;
 	public static final String MINECRAFT_VERSIONS = "[1.12.2,)";
 	public static final String UPDATE_URL = Tags.UPDATE_URL;
+	public static final String GUI_FACTORY = "org.orecruncher.dshuds.gui.ConfigGuiFactory";
 
 	//@formatter:off
 	public static final String DEPENDENCIES =

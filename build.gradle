@@ -172,8 +172,9 @@ processResources {
 }
 
 jar {
-    // LICENSE.md goes in the jar, as the MIT license asks
+    // LICENSE.md goes in the jar, as the MIT license asks; CREDITS.md, as the textures' licenses ask
     from('LICENSE.md')
+    from('CREDITS.md')
 }
 
 idea {

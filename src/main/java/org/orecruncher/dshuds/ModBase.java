@@ -32,6 +32,8 @@ import org.orecruncher.lib.VersionChecker;
 import org.orecruncher.lib.logging.ModLog;
 
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.common.config.Configuration;
+import net.minecraftforge.fml.client.event.ConfigChangedEvent.OnConfigChangedEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.Mod.EventHandler;
 import net.minecraftforge.fml.common.Mod.Instance;
@@ -54,7 +56,8 @@ import net.minecraftforge.fml.common.network.FMLNetworkEvent.ClientDisconnection
 	dependencies = ModInfo.DEPENDENCIES,
 	version = ModInfo.VERSION,
 	acceptedMinecraftVersions = ModInfo.MINECRAFT_VERSIONS,
-	updateJSON = ModInfo.UPDATE_URL
+	updateJSON = ModInfo.UPDATE_URL,
+	guiFactory = ModInfo.GUI_FACTORY
 )
 //@formatter:on
 public class ModBase {
@@ -70,6 +73,7 @@ public class ModBase {
 	@SidedProxy(clientSide = "org.orecruncher.dshuds.proxy.ProxyClient")
 	protected static Proxy proxy;
 	protected static ModLog logger = ModLog.NULL_LOGGER;
+	protected static Configuration config;
 
 	@Nonnull
 	public static Proxy proxy() {
@@ -81,6 +85,14 @@ public class ModBase {
 		return logger;
 	}
 
+	/**
+	 * The mod's configuration, config/dshuds.cfg (ModOptions)
+	 */
+	@Nonnull
+	public static Configuration config() {
+		return config;
+	}
+
 	public ModBase() {
 		logger = ModLog.setLogger(ModInfo.MOD_ID, LogManager.getLogger(ModInfo.MOD_ID));
 	}
@@ -88,7 +100,13 @@ public class ModBase {
 	@EventHandler
 	public void preInit(@Nonnull final FMLPreInitializationEvent event) {
 		logger = ModLog.setLogger(ModInfo.MOD_ID, event.getModLog());
-		logger.setDebug(ModOptions.logging.enableLogging);
+
+		// Where Forge's @Config kept it before 4.0.0, so a config written then is read (and moved: ModOptions)
+		config = new Configuration(event.getSuggestedConfigurationFile(), ModInfo.VERSION);
+		config.load();
+		ModOptions.load(config);
+		config.save();
+		logger.setDebug(ModOptions.general.enableLogging);
 		MinecraftForge.EVENT_BUS.register(this);
 
 		proxy().preInit(event);
@@ -124,9 +142,18 @@ public class ModBase {
 		proxy.clientDisconnect(event);
 	}
 	
+	/**
+	 * The config screen read the options back as it saved (HudsConfigGui); the logging follows them
+	 */
+	@SubscribeEvent
+	public void onConfigChanged(@Nonnull final OnConfigChangedEvent event) {
+		if (ModInfo.MOD_ID.equals(event.getModID()))
+			logger.setDebug(ModOptions.general.enableLogging);
+	}
+
 	@SubscribeEvent
 	public void playerLogin(final PlayerLoggedInEvent event) {
-		if (ModOptions.logging.enableVersionCheck)
+		if (ModOptions.general.enableVersionCheck)
 			VersionChecker.doCheck(event, ModInfo.MOD_ID);
 	}
 }

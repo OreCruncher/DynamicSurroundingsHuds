@@ -24,7 +24,6 @@ dshuds.cfg.keybind.msg.LLDisplay=Отображение уровня освещ�
 dshuds.msg.NewVersion=["§6Доступно обновление: §9[",{"text":"§2%1$s §ev%2$s§f","color":"gold","hoverEvent":{"action":"show_text","value":{"text":"Нажмите, чтобы открыть страницу мода на CurseForge","color":"aqua"}},"clickEvent":{"action":"open_url","value":"%3$s"}},"§9]"]
 
 # Разметка строк
-dshuds.format.SessionTime=Время игры %1$d:%2$02d:%3$02d
 dshuds.season.format=%1$s %2$s
 dshuds.season.noseason=Нет сизона
 dshuds.season.spring=Весна
@@ -61,7 +60,6 @@ config.dshuds.potionhud.topoffset.tooltip=Смещение от верхней �
 config.dshuds.potionhud.scale=Размер интерфейса
 config.dshuds.potionhud.scale.tooltip=Размер плашки с иконкой и именем зелья
 config.dshuds.potionhud.location=Расположение интерфейса
-config.dshuds.potionhud.location.tooltip=0 - сверху слева, 1 - сверху справа
 
 config.dshuds.lightlevelhud=Отображение уровня освещённости
 config.dshuds.lightlevelhud.tooltip=Настройки для интерфейса уровня освещённости
@@ -71,25 +69,7 @@ config.dshuds.lightlevelhud.mobspawnthreshold=Уровень света для �
 config.dshuds.lightlevelhud.mobspawnthreshold.tooltip=Уровень света, при котором могут появляться существа
 config.dshuds.lightlevelhud.hidesafe=Не показывать безопасные блоки
 config.dshuds.lightlevelhud.hidesafe.tooltip=Не показывать уровень освещённости блоков, на которых не могут появляться существа
-config.dshuds.lightlevelhud.indicatecaution=Показывать предупреждение
-config.dshuds.lightlevelhud.indicatecaution.tooltip=Показывать, что уровень освещённости сменится ночью и это приведёт к появлению существ
 config.dshuds.lightlevelhud.colors=Набор цветов
-config.dshuds.lightlevelhud.colors.tooltip=0 - светлый, 1 - тёмный
 config.dshuds.lightlevelhud.displaymode=Режим отображения
-config.dshuds.lightlevelhud.displaymode.tooltip=0: освещённость блока, 1: освещённость блока + свет неба
 
-config.dshuds.compasshud=Компас
-config.dshuds.compasshud.tooltip=Настройки для компаса
-config.dshuds.compasshud.enable=Интерфейс компаса
-config.dshuds.compasshud.enable.tooltip=Вкл/выкл отображение компаса на экране
-config.dshuds.compasshud.style=Вид компаса
-config.dshuds.compasshud.style.tooltip=Выбор стиля компаса
-config.dshuds.compasshud.transparency=Прозрачность компаса
-config.dshuds.compasshud.transparency.tooltip=Величина прозрачности компаса при отрисовке
-config.dshuds.compasshud.format=Формат координат
-config.dshuds.compasshud.format.tooltip=Формат строки координат для отображения местоположения
 
-config.dshuds.clockhud=часы
-config.dshuds.clockhud.tooltip=Настройки для часов
-config.dshuds.clockhud.enable=Интерфейс часов
-config.dshuds.clockhud.enable.tooltip=Вкл/выкл отображение часов на экране
