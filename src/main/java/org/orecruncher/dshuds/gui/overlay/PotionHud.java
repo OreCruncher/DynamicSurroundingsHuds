@@ -25,8 +25,11 @@
 package org.orecruncher.dshuds.gui.overlay;
 
 import java.util.Collection;
+import java.util.function.Function;
+import java.util.function.Predicate;
 
 import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
 
 import org.orecruncher.dshuds.ModBase;
 import org.orecruncher.dshuds.ModOptions;
@@ -41,6 +44,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.ScaledResolution;
+import net.minecraft.client.resources.I18n;
 import java.lang.reflect.Field;
 
 import net.minecraft.client.gui.inventory.GuiContainer;
@@ -92,13 +96,10 @@ public final class PotionHud extends Gui {
 
 				String s1 = Localization.format(this.potion.getName(), new Object[0]);
 
-				if (this.potionEffect.getAmplifier() == 1) {
-					s1 = s1 + " " + Localization.format("enchantment.level.2", new Object[0]);
-				} else if (this.potionEffect.getAmplifier() == 2) {
-					s1 = s1 + " " + Localization.format("enchantment.level.3", new Object[0]);
-				} else if (this.potionEffect.getAmplifier() == 3) {
-					s1 = s1 + " " + Localization.format("enchantment.level.4", new Object[0]);
-				}
+				final String level = levelText(this.potionEffect.getAmplifier(), I18n::hasKey,
+						key -> Localization.format(key));
+				if (level != null)
+					s1 = s1 + " " + level;
 
 				this.effectText = s1;
 				this.effectColor = (this.potion.isBadEffect() ? TEXT_POTION_NAME_BAD
@@ -152,6 +153,21 @@ public final class PotionHud extends Gui {
 		public int getDurationColor() {
 			return this.durationColor;
 		}
+	}
+
+	/**
+	 * An effect's level after its name: none at level I, the language's numeral where it has one (vanilla's go to X),
+	 * the number past that. Vanilla's inventory stops at IV, and showed nothing above it (RLCraft's RLMixins patched
+	 * that in for the HUD's class of before 4.0.0).
+	 */
+	@Nullable
+	static String levelText(final int amplifier, @Nonnull final Predicate<String> hasKey,
+			@Nonnull final Function<String, String> format) {
+		final int level = amplifier + 1;
+		if (level < 2)
+			return null;
+		final String key = "enchantment.level." + level;
+		return hasKey.test(key) ? format.apply(key) : Integer.toString(level);
 	}
 
 	protected final ObjectArray<PotionInfo> potions = new ObjectArray<>();

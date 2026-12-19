@@ -68,6 +68,9 @@ Dynamic Surroundings (3.6 only named it for load order); it works beside it.
   newer `renderInventoryEffect(effect, gui, x, y, z)`. Forge's newer hooks call the deprecated ones, not the other
   way round: calling the deprecated `renderHUDEffect`/`renderInventoryEffect` missed mods overriding only the newer
   ones (Scaling Feast's icons were invisible, #13).
+- Each effect's level follows its name at every level (`PotionHud.levelText`: the language's `enchantment.level.N`,
+  vanilla's to X, then the number); vanilla's inventory stops at IV. RLCraft's RLMixins patched that into the HUD's
+  class before 4.0.0 (`dshuds.hud.PotionHUD$PotionInfo`); since the class moved its mixin finds nothing, a warning only.
 - Hide Inventory Potion List (`potionHud.hideInventoryList`, #2): `PotionHud` clears `InventoryEffectRenderer`'s
   `hasActivePotionEffects` (`field_147045_u`, by reflection) in `GuiContainerEvent.DrawForeground`, the one point
   inside `drawScreen` after `GuiInventory` sets it each frame and before the list is drawn; and cancels
