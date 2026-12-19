@@ -85,6 +85,11 @@ Dynamic Surroundings (3.6 only named it for load order); it works beside it.
   are on. Without it, or with an older Dynamic Surroundings (logged once), Serene Seasons' own where
   `SeasonsConfig.isDimensionWhitelisted`. A throw from Dynamic Surroundings is logged once and Serene's used from
   then on. Keep the names: Dynamic Surroundings' `ClientSeasonsTests` holds its side to them.
+- Sky (`compat/Sky`): a dimension whose sun never moves can have one held by Dynamic Surroundings (its dimension
+  configs' `sunAngle`; the Twilight Forest at midnight), which its effects follow. With 4.1.0+ the clock's time,
+  hands, day disc and text color follow it too: its `api/ClientSky.heldSunAngle(World)` (degrees, NaN for the game's
+  sun), found as the seasons are, but on first use; the day count stays the game's. Without it, the game's sun and
+  time. `ClientSkyTests` holds Dynamic Surroundings' side to the names.
 - `MarginLayout` places the compass and watch in a side or corner, and tells the light level legend how far up they
   reach in the bottom right.
 

@@ -10,6 +10,7 @@ import java.util.List;
 
 import org.orecruncher.dshuds.ModOptions;
 import org.orecruncher.dshuds.compat.Seasons;
+import org.orecruncher.dshuds.compat.Sky;
 import org.orecruncher.dshuds.config.ClockStyle;
 import org.orecruncher.lib.MinecraftClock;
 import org.orecruncher.dshuds.lib.gui.ColorGradient;
@@ -41,6 +42,9 @@ import net.minecraftforge.fml.relauncher.SideOnly;
  * Where compasses wobble (a dimension that isn't a surface world, as vanilla's clock spins there), vanilla's clock
  * can't be read: the watch's hands and day disc spin, and the text leaves out the time. A clock is vanilla's or
  * Serene Seasons' season clock, as the 26.x line's clock tags have it (its calendar).
+ * <p>
+ * The time, the hands and the day disc follow a sun Dynamic Surroundings holds in a dimension whose sun never moves
+ * ({@link Sky}): the Twilight Forest's clock reads midnight, as its sky is a night and its sounds are the night's.
  */
 @SideOnly(Side.CLIENT)
 public final class ClockOverlay extends AbstractOverlay {
@@ -106,7 +110,7 @@ public final class ClockOverlay extends AbstractOverlay {
 
     private final CompassOverlay compass;
     private final MarginLayout marginLayout;
-    private final MinecraftClock clock = new MinecraftClock();
+    private final Clock clock = new Clock();
     private final CompassOverlay.CompassWobble wobbler = new CompassOverlay.CompassWobble();
     private boolean spinRandomly;
     private final ColorGradient gradient;
@@ -194,7 +198,7 @@ public final class ClockOverlay extends AbstractOverlay {
     private boolean tickText(World world, FontRenderer font) {
         this.clockDisplay.clear();
         if (!this.spinRandomly) {
-            this.clock.update(world);
+            this.clock.update(world, Sky.worldTime(world));
             this.clockDisplay.add(this.clock.getFormattedTime());
         }
         var season = Seasons.of(world);
@@ -220,7 +224,7 @@ public final class ClockOverlay extends AbstractOverlay {
         this.texture = ModOptions.compassAndClock.watchStyle.getTexture();
 
         // The hands follow the day time between ticks; a jump (the time being set) moves them straight there
-        var time = world.getWorldTime();
+        var time = Sky.worldTime(world);
         boolean jumped = justShown || Math.abs(time - this.dayTime) > 100;
         this.lastDayTime = jumped ? time : this.dayTime;
         this.dayTime = time;
@@ -240,11 +244,32 @@ public final class ClockOverlay extends AbstractOverlay {
     }
 
     /**
-     * Where the sun is through the day, 0 at noon to 1 (World.getCelestialAngle's; the 26.x line's DayCycle gives it in
-     * degrees)
+     * Where the sun is through the day, 0 at noon to 1 (World.getCelestialAngle's, or the sun Dynamic Surroundings
+     * holds; the 26.x line's DayCycle gives it in degrees)
      */
     private static float celestialAngle(World world) {
-        return world.getCelestialAngle(1F);
+        return Sky.celestialAngle(world);
+    }
+
+    /**
+     * OreLib's clock, told the time rather than reading the world's, so it can show a held sun's
+     */
+    private static final class Clock extends MinecraftClock {
+        void update(World world, long time) {
+            this.update(world);
+            this.day = (int) (time / 24000);
+            time -= this.day * 24000L;
+            this.day++; // It's day 1, not 0
+            this.hour = (int) (time / 1000);
+            time -= this.hour * 1000L;
+            this.minute = (int) (time / 16.666D);
+            this.hour += 6;
+            if (this.hour >= 24) {
+                this.hour -= 24;
+                this.day++;
+            }
+            this.isAM = this.hour < 12;
+        }
     }
 
     /**
