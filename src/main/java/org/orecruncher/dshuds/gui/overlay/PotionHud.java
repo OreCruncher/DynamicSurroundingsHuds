@@ -22,13 +22,15 @@
  * THE SOFTWARE.
  */
 
-package org.orecruncher.dshuds.hud;
+package org.orecruncher.dshuds.gui.overlay;
 
 import java.util.Collection;
 
 import javax.annotation.Nonnull;
 
+import org.orecruncher.dshuds.ModBase;
 import org.orecruncher.dshuds.ModOptions;
+import org.orecruncher.dshuds.config.PotionHudAnchor;
 import org.orecruncher.lib.Color;
 import org.orecruncher.lib.Localization;
 import org.orecruncher.lib.collections.ObjectArray;
@@ -37,21 +39,33 @@ import com.google.common.collect.Ordering;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
+import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.ScaledResolution;
+import java.lang.reflect.Field;
+
 import net.minecraft.client.gui.inventory.GuiContainer;
 import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.InventoryEffectRenderer;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
+import net.minecraftforge.client.event.GuiContainerEvent;
+import net.minecraftforge.client.event.GuiScreenEvent;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import net.minecraftforge.client.event.RenderGameOverlayEvent.ElementType;
+import net.minecraftforge.fml.common.eventhandler.EventPriority;
+import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
-//net.minecraft.client.renderer.InventoryEffectRenderer
-
 @SideOnly(Side.CLIENT)
-public class PotionHUD extends GuiOverlay {
+/**
+ * Draws the player's potion effects in place of vanilla's icons in the top right corner: as the inventory shows them,
+ * name and time left, scaled and faded, in a corner of the screen. Or hides them. This line's own, the 26.x line has
+ * none.
+ */
+public final class PotionHud extends Gui {
 
 	private static final Color TEXT_POTION_NAME = Color.MC_WHITE;
 	private static final Color TEXT_POTION_NAME_BAD = Color.MC_RED;
@@ -89,14 +103,14 @@ public class PotionHUD extends GuiOverlay {
 				this.effectText = s1;
 				this.effectColor = (this.potion.isBadEffect() ? TEXT_POTION_NAME_BAD
 						: this.potionEffect.getIsAmbient() ? TEXT_POTION_NAME_AMBIENT : TEXT_POTION_NAME)
-								.rgbWithAlpha(ModOptions.potionHUD.transparency);
+								.rgbWithAlpha(ModOptions.potionHud.transparency);
 
 				final int threshold = this.potionEffect.getIsAmbient() ? 170 : 200;
 				final int duration = this.potionEffect.getDuration();
 
 				this.durationColor = (duration <= threshold
 						? (((duration / 10) & 1) != 0 ? TEXT_POTION_DURATION_LOW_DARK : TEXT_POTION_DURATION_LOW)
-						: TEXT_POTION_DURATION).rgbWithAlpha(ModOptions.potionHUD.transparency);
+						: TEXT_POTION_DURATION).rgbWithAlpha(ModOptions.potionHud.transparency);
 				this.durationText = Potion.getPotionDurationString(this.potionEffect, 1.0F);
 
 			} else {
@@ -151,13 +165,12 @@ public class PotionHUD extends GuiOverlay {
 		return Minecraft.getMinecraft().gameSettings.showDebugInfo;
 	}
 	
-	@Override
-	public void doTick(final int tickRef) {
+	void tick(final Minecraft client) {
 		this.potions.clear();
-		if (!ModOptions.potionHUD.enabled || ModOptions.potionHUD.none)
+		if (!ModOptions.potionHud.enabled || ModOptions.potionHud.none)
 			return;
 
-		final EntityPlayer player = Minecraft.getMinecraft().player;
+		final EntityPlayer player = client.player;
 		if (player == null)
 			return;
 
@@ -171,10 +184,50 @@ public class PotionHUD extends GuiOverlay {
 		}
 	}
 
-	@Override
-	public void doRender(final RenderGameOverlayEvent.Pre event) {
+	// InventoryEffectRenderer.hasActivePotionEffects: whether the inventory draws its potion list; null if not found
+	private static final Field INVENTORY_LIST = findInventoryListField();
+	private static boolean inventoryListFailed;
 
-		if (ModOptions.potionHUD.none && event.getType() == ElementType.POTION_ICONS) {
+	private static Field findInventoryListField() {
+		try {
+			return ObfuscationReflectionHelper.findField(InventoryEffectRenderer.class, "field_147045_u");
+		} catch (final Exception ex) {
+			ModBase.log().warn("Can't find the inventory's potion list flag; Hide Inventory Potion List won't work");
+			return null;
+		}
+	}
+
+	/**
+	 * Keeps the inventory where it is when there are potion effects (vanilla moves the creative inventory right to make
+	 * room for its list), with the list hidden (#2)
+	 */
+	@SubscribeEvent
+	public void potionShift(final GuiScreenEvent.PotionShiftEvent event) {
+		if (ModOptions.potionHud.hideInventoryList)
+			event.setCanceled(true);
+	}
+
+	/**
+	 * Hides the inventory's potion list (#2). The flag is cleared here, inside GuiContainer.drawScreen: after
+	 * GuiInventory.drawScreen sets it each frame, before InventoryEffectRenderer.drawScreen reads it to draw the list.
+	 */
+	@SubscribeEvent
+	public void hideInventoryList(final GuiContainerEvent.DrawForeground event) {
+		if (!ModOptions.potionHud.hideInventoryList || INVENTORY_LIST == null || inventoryListFailed
+				|| !(event.getGuiContainer() instanceof InventoryEffectRenderer))
+			return;
+		try {
+			INVENTORY_LIST.setBoolean(event.getGuiContainer(), false);
+		} catch (final Exception ex) {
+			inventoryListFailed = true;
+			ModBase.log().error("Can't hide the inventory's potion list", ex);
+		}
+	}
+
+	@SubscribeEvent(priority = EventPriority.LOWEST)
+	public void render(final RenderGameOverlayEvent.Pre event) {
+
+		if (ModOptions.potionHud.none && event.getType() == ElementType.POTION_ICONS) {
 			event.setCanceled(true);
 			return;
 		}
@@ -190,12 +243,12 @@ public class PotionHUD extends GuiOverlay {
 		}
 
 		final ScaledResolution resolution = event.getResolution();
-		final float GUITOP = ModOptions.potionHUD.topOffset;
-		final float GUILEFT = ModOptions.potionHUD.anchor == 0
-				? ModOptions.potionHUD.leftOffset
-				: resolution.getScaledWidth() - ModOptions.potionHUD.leftOffset
-						- 120 * ModOptions.potionHUD.scale;
-		final float SCALE = ModOptions.potionHUD.scale;
+		final float GUITOP = ModOptions.potionHud.topOffset;
+		final float GUILEFT = ModOptions.potionHud.anchor == PotionHudAnchor.TOP_LEFT
+				? ModOptions.potionHud.leftOffset
+				: resolution.getScaledWidth() - ModOptions.potionHud.leftOffset
+						- 120 * ModOptions.potionHud.scale;
+		final float SCALE = ModOptions.potionHud.scale;
 
 		final Minecraft mc = Minecraft.getMinecraft();
 		final FontRenderer font = mc.fontRenderer;
@@ -219,22 +272,19 @@ public class PotionHUD extends GuiOverlay {
 
 			mc.getTextureManager().bindTexture(GuiContainer.INVENTORY_BACKGROUND);
 
-			GlStateManager.color(1.0F, 1.0F, 1.0F, ModOptions.potionHUD.transparency);
+			GlStateManager.color(1.0F, 1.0F, 1.0F, ModOptions.potionHud.transparency);
 			this.drawTexturedModalRect(guiLeft, guiTop, 0, 166, 140, 32);
 
+			// As vanilla's inventory draws an effect (InventoryEffectRenderer), which this looks like: the icon, then
+			// the potion's own drawing. Through Forge's newer renderInventoryEffect, which calls the deprecated one:
+			// a mod overriding only the newer one (Scaling Feast) had no icon when the deprecated ones were called (#13)
 			if (potion.hasStatusIcon()) {
 				final int l = potion.getStatusIconIndex();
 				this.drawTexturedModalRect(guiLeft + 6, guiTop + 7, 0 + l % 8 * 18, 198 + l / 8 * 18, 18, 18);
-			} else {
-				try {
-					potion.getPotion().renderHUDEffect(guiLeft + 3, guiTop + 4, potion.getPotionEffect(), mc, 1.0F);
-				} catch (final Exception ex) {
-					;
-				}
 			}
 
 			try {
-				potion.getPotion().renderInventoryEffect(guiLeft, guiTop, potion.getPotionEffect(), mc);
+				potion.getPotion().renderInventoryEffect(potion.getPotionEffect(), this, guiLeft, guiTop, this.zLevel);
 			} catch (final Exception ex) {
 				;
 			}

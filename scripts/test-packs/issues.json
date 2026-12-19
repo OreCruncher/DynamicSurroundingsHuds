@@ -1,0 +1,13 @@
+{
+  "_about": "The mods named in open issues: Scaling Feast's potion icons invisible in the potion HUD (#13), Malisis Doors' Hi-tech door stopping the light levels from drawing (#4)",
+  "_mixin": "MalisisCore and Scaling Feast each bundle an old Mixin, which alone fails to start (MixinServiceModLauncherBootstrap); MixinBooter's jar sorts first in the mods folder and its Mixin is the one loaded",
+  "modrinth": [
+    "mixinbooter"
+  ],
+  "curseforge": [
+    "applecore",
+    "scaling-feast",
+    "malisiscore",
+    "malisisdoors"
+  ]
+}

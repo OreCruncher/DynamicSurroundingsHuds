@@ -30,18 +30,15 @@ import javax.annotation.Nonnull;
 
 import org.apache.commons.lang3.StringUtils;
 import org.orecruncher.dshuds.ModInfo;
-import org.orecruncher.dshuds.hud.LightLevelHUD;
+import org.orecruncher.dshuds.gui.overlay.OverlayManager;
 import org.orecruncher.dshuds.keyboard.KeyHandler;
 import org.orecruncher.lib.ForgeUtils;
 import org.orecruncher.lib.Localization;
-import org.orecruncher.lib.task.Scheduler;
 
 import net.minecraftforge.fml.common.FMLCommonHandler;
 import net.minecraftforge.fml.common.ModMetadata;
 import net.minecraftforge.fml.common.event.FMLPostInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
-import net.minecraftforge.fml.common.network.FMLNetworkEvent.ClientConnectedToServerEvent;
-import net.minecraftforge.fml.common.network.FMLNetworkEvent.ClientDisconnectionFromServerEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
@@ -76,17 +73,7 @@ public class ProxyClient extends Proxy {
 					.asList(StringUtils.split(Localization.loadString("dshuds.metadata.Authors"), ','));
 		}
 
-		LightLevelHUD.initialize();
-	}
-
-	@Override
-	public void clientConnect(@Nonnull final ClientConnectedToServerEvent event) {
-		Scheduler.schedule(Side.CLIENT, () -> ProxyClient.this.connectionTime = System.currentTimeMillis());
-	}
-
-	@Override
-	public void clientDisconnect(@Nonnull final ClientDisconnectionFromServerEvent event) {
-		Scheduler.schedule(Side.CLIENT, () -> ProxyClient.this.connectionTime = 0);
+		OverlayManager.initialize();
 	}
 
 }

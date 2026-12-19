@@ -21,35 +21,34 @@
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
  * THE SOFTWARE.
  */
-package org.orecruncher.dshuds.compat;
 
-import java.util.function.Function;
-import javax.annotation.Nonnull;
+package org.orecruncher.dshuds;
 
-import org.orecruncher.lib.Localization;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import net.minecraft.world.World;
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
-import sereneseasons.api.season.ISeasonState;
-import sereneseasons.api.season.SeasonHelper;
+import java.io.IOException;
+import java.io.Reader;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Paths;
+import java.util.Properties;
 
-@SideOnly(Side.CLIENT)
-public class SereneSeasonHandler implements Function<World, String> {
+import org.junit.jupiter.api.Test;
 
-	protected static final String noSeason = Localization.loadString("dshuds.season.noseason");
+/**
+ * The OreLib Forge asks for is the one the build compiles against (gradle.properties' orelib_version): written by
+ * hand it falls behind, and a player with an older OreLib crashes while loading instead of being shown Forge's
+ * missing dependency screen.
+ */
+public class ModInfoTests {
 
-	@Override
-	public String apply(@Nonnull final World world) {
-		final ISeasonState ss = SeasonHelper.getSeasonState(world);
-		final SeasonType season = SeasonType.getSeasonType(ss);
-		if (season == SeasonType.NONE)
-			return noSeason;
-
-		final SeasonType.SubType sub = SeasonType.getSeasonSubType(ss);
-		final String seasonStr = Localization.loadString("dshuds.season." + season.getValue());
-		final String subSeasonStr = Localization.loadString("dshuds.season." + sub.getValue());
-		return Localization.format("dshuds.season.format", subSeasonStr, seasonStr);
+	@Test
+	public void requiresTheOreLibItIsBuiltAgainst() throws IOException {
+		final Properties gradle = new Properties();
+		try (Reader reader = Files.newBufferedReader(Paths.get("gradle.properties"), StandardCharsets.UTF_8)) {
+			gradle.load(reader);
+		}
+		final String wanted = "required-after:orelib@[" + gradle.getProperty("orelib_version").trim() + ",);";
+		assertTrue(ModInfo.DEPENDENCIES.contains(wanted), ModInfo.DEPENDENCIES + " should contain " + wanted);
 	}
-
 }

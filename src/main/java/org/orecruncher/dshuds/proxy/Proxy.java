@@ -39,14 +39,8 @@ import net.minecraftforge.fml.relauncher.Side;
 
 public class Proxy {
 
-	protected long connectionTime = 0;
-
 	public boolean isRunningAsServer() {
 		return true;
-	}
-
-	public long currentSessionDuration() {
-		return System.currentTimeMillis() - this.connectionTime;
 	}
 
 	public Side effectiveSide() {
