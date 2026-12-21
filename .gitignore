@@ -6,8 +6,6 @@
 /eclipse/
 /logs/
 /CREDITS-fml.txt
-/gradlew
-/gradlew.bat
 /LICENSE-new.txt
 /MinecraftForge-Credits.txt
 /MinecraftForge-License.txt
@@ -21,6 +19,7 @@
 /.gradle/
 /.project
 /.settings/
+/.idea/
 /eula.txt
 /world/
 /banned-ips.json
@@ -33,7 +32,6 @@
 /dumps/
 /asm/
 /screenshots/
-/scripts/
 /minetweaker.log
 /forge-1.10.2-12.18.2.2179-changelog.txt
 /Paulscode IBXM Library License.txt
@@ -41,3 +39,4 @@
 /*.launch
 /forge-1.11.2-13.20.0.2206-changelog.txt
 /secrets.properties
+/out/

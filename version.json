@@ -1,10 +1,11 @@
 {
-	"homepage": "https://minecraft.curseforge.com/projects/dynamic-surroundings/files",
+	"homepage": "https://www.curseforge.com/minecraft/mc-mods/dynamic-surroundings-huds/files",
 	"1.12.2": {
-		"3.6.0.0": "See https://github.com/OreCruncher/DynamicSurroundingsHuds/blob/master/CHANGELOG.md"
+		"3.6.0.0": "See https://github.com/OreCruncher/DynamicSurroundingsHuds/blob/master/CHANGELOG.md",
+		"4.0.0": "See https://github.com/OreCruncher/DynamicSurroundingsHuds/blob/master/CHANGELOG.md"
 	},
 	"promos": {
-		"1.12.2-latest": "3.6.0.0",
-		"1.12.2-recommended": "3.6.0.0"
+		"1.12.2-latest": "4.0.0",
+		"1.12.2-recommended": "4.0.0"
 	}
 }

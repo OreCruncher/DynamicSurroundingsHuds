@@ -1,15 +1,15 @@
 [
 	{
-		"modid": "dshuds",
-		"name": "Dynamic Surroundings: HUDs",
-		"description": "Adds several HUDs that were originally in Dynamic Surroundings",
-		"version": "$version",
-		"mcversion": "$mcversion",
-		"url": "https://minecraft.curseforge.com/projects/dynamic-surroundings-huds",
-		"updateUrl": "https://raw.githubusercontent.com/OreCruncher/DynamicSurroundingsHuds/master/version.json",
-		"updateJSON": "https://raw.githubusercontent.com/OreCruncher/DynamicSurroundingsHuds/master/version.json",
+		"modid": "${mod_id}",
+		"name": "${mod_name}",
+		"description": "${mod_description}",
+		"version": "${version}",
+		"mcversion": "${mcversion}",
+		"url": "https://www.curseforge.com/minecraft/mc-mods/dynamic-surroundings-huds",
+		"updateUrl": "${update_url}",
+		"updateJSON": "${update_url}",
 		"authorList": [
-			"OreCruncher"
+			"${mod_author}"
 		],
 		"credits": "",
 		"logoFile": "",
