@@ -257,8 +257,9 @@ public final class ClockOverlay extends AbstractOverlay {
     private static final class Clock extends MinecraftClock {
         void update(World world, long time) {
             this.update(world);
-            this.day = (int) (time / 24000);
-            time -= this.day * 24000L;
+            // Floored: a mod setting the time below 0 made the hour and minute negative ("6:-30 AM")
+            this.day = (int) Math.floorDiv(time, 24000L);
+            time = Math.floorMod(time, 24000L);
             this.day++; // It's day 1, not 0
             this.hour = (int) (time / 1000);
             time -= this.hour * 1000L;

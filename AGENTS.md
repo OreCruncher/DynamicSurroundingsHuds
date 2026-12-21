@@ -76,6 +76,9 @@ Dynamic Surroundings (3.6 only named it for load order); it works beside it.
   inventory does: left out, they showed nowhere. The top right anchor places the panel by its 142 wide (it used 120
   and ran off the edge). Under 4/255 transparency no text is drawn (the font draws such an alpha opaque). It ends
   blended and untinted, as vanilla's icons leave it; `GuiDraw.end()` leaves blend on too, as Forge does after the HUD.
+- Where the compass and watch are in the margin along the top (`TOP_LEFT`, `TOP`, `TOP_RIGHT`) and cross the
+  panel's span, the potion HUD starts below them (`MarginLayout.topReachOver`, this line's own; `MarginTopReachTests`):
+  it drew over them. The sizes are the ones the compass and watch noted on their last tick.
 - Each effect's level follows its name at every level (`PotionHud.levelText`: the language's `enchantment.level.N`,
   vanilla's to X, then the number); vanilla's inventory stops at IV. RLCraft's RLMixins patched that into the HUD's
   class before 4.0.0 (`dshuds.hud.PotionHUD$PotionInfo`); since the class moved its mixin finds nothing, a warning only.

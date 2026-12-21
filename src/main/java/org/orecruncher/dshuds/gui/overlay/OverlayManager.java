@@ -58,6 +58,10 @@ public final class OverlayManager {
         return instance;
     }
 
+    MarginLayout margin() {
+        return this.marginLayout;
+    }
+
     public LightLevelOverlay lightLevels() {
         return this.lightLevels;
     }

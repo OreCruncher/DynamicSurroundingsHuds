@@ -64,6 +64,28 @@ public final class MarginLayout {
         return EDGE_GAP + this.compassHeight + gap + this.watchHeight;
     }
 
+    /**
+     * How far down from the top of the screen the compass and watch reach, the gap below them included, where they are
+     * shown along the top and cross the span from left to right; 0 where they don't. This line's own, for its potion
+     * HUD, which the 26.x line hasn't.
+     */
+    float topReachOver(MarginPosition position, float guiWidth, float left, float right) {
+        if (position.vertical() != -1 || (this.compassWidth <= 0F && this.watchWidth <= 0F))
+            return 0F;
+        float gap = this.compassWidth > 0 && this.watchWidth > 0 ? ITEM_GAP : 0F;
+        boolean sideBySide = position.sideBySide();
+        float groupWidth = sideBySide ? this.compassWidth + gap + this.watchWidth : Math.max(this.compassWidth, this.watchWidth);
+        float groupHeight = sideBySide ? Math.max(this.compassHeight, this.watchHeight) : this.compassHeight + gap + this.watchHeight;
+        float groupLeft = switch (position.horizontal()) {
+            case -1 -> EDGE_GAP;
+            case 1 -> guiWidth - EDGE_GAP - groupWidth;
+            default -> (guiWidth - groupWidth) / 2F;
+        };
+        if (right <= groupLeft || left >= groupLeft + groupWidth)
+            return 0F;
+        return EDGE_GAP + groupHeight + ITEM_GAP;
+    }
+
     Placement place(MarginPosition position, float guiWidth, float guiHeight) {
         return place(position, guiWidth, guiHeight, this.compassWidth, this.compassHeight, this.watchWidth, this.watchHeight);
     }

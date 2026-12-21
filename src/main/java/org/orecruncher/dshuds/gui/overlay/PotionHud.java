@@ -268,12 +268,14 @@ public final class PotionHud extends Gui {
 
 		final ScaledResolution resolution = event.getResolution();
 		// The panel is drawn 2 in and 140 wide: placed by 120, the top right anchor's ran off the right edge
-		final float GUITOP = ModOptions.potionHud.topOffset;
+		final float SCALE = ModOptions.potionHud.scale;
 		final float GUILEFT = ModOptions.potionHud.anchor == PotionHudAnchor.TOP_LEFT
 				? ModOptions.potionHud.leftOffset
-				: resolution.getScaledWidth() - ModOptions.potionHud.leftOffset
-						- PANEL_RIGHT * ModOptions.potionHud.scale;
-		final float SCALE = ModOptions.potionHud.scale;
+				: resolution.getScaledWidth() - ModOptions.potionHud.leftOffset - PANEL_RIGHT * SCALE;
+		// Below the compass and watch where they are shown along the top over the panel's span: it drew over them
+		final float GUITOP = Math.max(ModOptions.potionHud.topOffset,
+				OverlayManager.instance().margin().topReachOver(ModOptions.compassAndClock.marginPosition,
+						resolution.getScaledWidth(), GUILEFT, GUILEFT + PANEL_RIGHT * SCALE));
 		final float alpha = ModOptions.potionHud.transparency;
 		// The font draws a color whose alpha is under 4 of 255 fully opaque: below that, no text, as the panel shows
 		// next to nothing
