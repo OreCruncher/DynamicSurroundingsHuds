@@ -15,6 +15,7 @@ import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.init.Blocks;
+import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.EnumSkyBlock;
@@ -131,6 +132,25 @@ final class LightLevelField {
     }
 
     /**
+     * A block's light changed: its section reads its light again, and the sections below and beside it where the
+     * block is at their edge (a slab there takes its light from its neighbors)
+     */
+    void lightChangedAt(int x, int y, int z) {
+        int sx = x >> 4, sy = y >> 4, sz = z >> 4;
+        this.lightChanged(sx, sy, sz);
+        if ((y - 1) >> 4 != sy)
+            this.lightChanged(sx, (y - 1) >> 4, sz);
+        if ((x - 1) >> 4 != sx)
+            this.lightChanged((x - 1) >> 4, sy, sz);
+        if ((x + 1) >> 4 != sx)
+            this.lightChanged((x + 1) >> 4, sy, sz);
+        if ((z - 1) >> 4 != sz)
+            this.lightChanged(sx, sy, (z - 1) >> 4);
+        if ((z + 1) >> 4 != sz)
+            this.lightChanged(sx, sy, (z + 1) >> 4);
+    }
+
+    /**
      * A chunk arrived: every section of it in range scans again
      */
     void chunkChanged(int cx, int cz) {
@@ -172,9 +192,9 @@ final class LightLevelField {
         for (int i = 0; i < section.count; i++) {
             int entry = section.entries[i];
             this.pos.setPos(baseX + LightLevels.localX(entry), baseY + LightLevels.localY(entry), baseZ + LightLevels.localZ(entry));
-            section.entries[i] = LightLevels.withLight(entry,
-                    chunk.getLightFor(EnumSkyBlock.BLOCK, this.pos),
-                    chunk.getLightFor(EnumSkyBlock.SKY, this.pos));
+            var state = chunk.getBlockState(this.pos);
+            section.entries[i] = LightLevels.withLight(entry, this.light(world, chunk, state, EnumSkyBlock.BLOCK),
+                    this.light(world, chunk, state, EnumSkyBlock.SKY));
         }
     }
 
@@ -227,12 +247,61 @@ final class LightLevelField {
                     float height = this.labelHeight(world, state, belowState);
                     if (Float.isNaN(height))
                         continue;
-                    boolean spawnable = WorldEntitySpawner.canCreatureTypeSpawnAtLocation(EntityLiving.SpawnPlacementType.ON_GROUND, world, this.pos);
-                    section.add(LightLevels.pack(lx, ly, lz, chunk.getLightFor(EnumSkyBlock.BLOCK, this.pos),
-                            chunk.getLightFor(EnumSkyBlock.SKY, this.pos), spawnable, height));
+                    // A block in the spot with something to collide with (a slab, farmland, a path, a carpet, snow
+                    // past one layer) keeps mobs out: vanilla's placement check passes it, but the mob, placed in it,
+                    // collides (EntityLiving.isNotColliding). It read as a spawn spot, at the light below
+                    boolean occupied = this.occupied(world, state);
+                    // Its top is the floor of the spot above, labeled there at the same height: two labels, one over
+                    // the other. The spot above's stays, its light the space's own
+                    if (occupied && this.labeledAbove(world, state))
+                        continue;
+                    boolean spawnable = !occupied
+                            && WorldEntitySpawner.canCreatureTypeSpawnAtLocation(EntityLiving.SpawnPlacementType.ON_GROUND, world, this.pos);
+                    section.add(LightLevels.pack(lx, ly, lz, this.light(world, chunk, state, EnumSkyBlock.BLOCK),
+                            this.light(world, chunk, state, EnumSkyBlock.SKY), spawnable, height));
                 }
         }
     }
+
+    // Whether a block in the spot has a collision box with height (a snow layer of one has none)
+    private boolean occupied(World world, IBlockState state) {
+        if (state.getMaterial() == Material.AIR)
+            return false;
+        var box = state.getCollisionBoundingBox(world, this.pos);
+        return box != null && box != Block.NULL_AABB && box.maxY > 0;
+    }
+
+    // Whether the spot above an occupied one is labeled (as labelHeight finds it, with this block under it)
+    private boolean labeledAbove(World world, IBlockState state) {
+        if (this.pos.getY() >= 255 || state.getMaterial().isLiquid())
+            return false;
+        var above = this.pos.up();
+        var aboveState = world.getBlockState(above);
+        if (aboveState.isFullCube() || aboveState.getMaterial().isLiquid())
+            return false;
+        if (aboveState.getMaterial() == Material.AIR || aboveState.getBlock() == Blocks.SNOW_LAYER)
+            return true;
+        var box = aboveState.getCollisionBoundingBox(world, above);
+        return box == null || box == Block.NULL_AABB || box.maxY < 1;
+    }
+
+    /**
+     * The spot's light. Slabs, stairs, farmland and paths are opaque in 1.12.2 and store 0 in the chunk: theirs is the
+     * brightest of the neighbors above and beside, as World.getLight reads it. Not for the other blocks the game reads
+     * so (every block light passes through: plants, torches), which store their own: a torch's spot read 13 and the
+     * plant beside it 14. The 26.x line reads its light engine, where they all carry their own.
+     */
+    private int light(World world, Chunk chunk, IBlockState state, EnumSkyBlock type) {
+        if (!state.useNeighborBrightness() || state.getLightOpacity(world, this.pos) < 15)
+            return chunk.getLightFor(type, this.pos);
+        int light = 0;
+        for (var facing : NEIGHBORS)
+            light = Math.max(light, world.getLightFor(type, this.pos.offset(facing)));
+        return light;
+    }
+
+    private static final EnumFacing[] NEIGHBORS = { EnumFacing.UP, EnumFacing.NORTH, EnumFacing.SOUTH, EnumFacing.WEST,
+            EnumFacing.EAST };
 
     /**
      * Where the label goes over a spot, in blocks above its bottom: on whatever is under it (below 0 for a slab),
@@ -243,9 +312,13 @@ final class LightLevelField {
         if (state.getMaterial().isLiquid() || belowState.getMaterial().isLiquid())
             return Float.NaN;
         var belowBox = belowState.getCollisionBoundingBox(world, this.below);
-        if (belowBox == null || belowBox == Block.NULL_AABB)
+        // A zero-height box (one layer of snow) is nothing to stand on: the snow's own spot is labeled
+        if (belowBox == null || belowBox == Block.NULL_AABB || belowBox.maxY <= 0)
             return Float.NaN;
-        float height = (float) belowBox.maxY - 1F;
+        // On snow, its top as drawn: its collision is a layer lower
+        float height = belowState.getBlock() == Blocks.SNOW_LAYER
+                ? belowState.getValue(BlockSnow.LAYERS) / 8F - 1F
+                : (float) belowBox.maxY - 1F;
 
         if (state.getBlock() == Blocks.SNOW_LAYER) {
             // Thin snow has no collision, but the label should sit on it

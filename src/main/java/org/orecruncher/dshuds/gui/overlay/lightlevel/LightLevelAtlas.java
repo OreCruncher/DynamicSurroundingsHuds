@@ -89,8 +89,11 @@ final class LightLevelAtlas {
         try {
             if (this.texture == null)
                 this.texture = new Texture();
-            this.texture.updateTexture();
-            this.drawn = true;
+            // OreLib's drawing caught what failed and took the texture as drawn, blank: the labels were invisible,
+            // never falling back to the font. It says now
+            this.drawn = this.texture.tryUpdateTexture();
+            if (!this.drawn)
+                this.failed = true;
         } catch (VirtualMachineError fatal) {
             throw fatal;
         } catch (Throwable t) {

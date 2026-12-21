@@ -39,4 +39,12 @@ class PotionHudLevelTests {
         assertEquals("11", PotionHud.levelText(10, HAS_KEY, FORMAT));
         assertEquals("256", PotionHud.levelText(255, HAS_KEY, FORMAT));
     }
+
+    @Test
+    void anAmplifierPast127ArrivesSigned() {
+        // The client reads the server's byte signed: /effect ... 255 is -1 here, level 256, and showed no level
+        assertEquals("256", PotionHud.levelText(-1, HAS_KEY, FORMAT));
+        assertEquals("129", PotionHud.levelText(-128, HAS_KEY, FORMAT));
+        assertEquals("128", PotionHud.levelText(127, HAS_KEY, FORMAT));
+    }
 }

@@ -337,7 +337,7 @@ public final class LightLevelOverlay extends AbstractOverlay {
         @Override
         public void notifyLightSet(@Nonnull BlockPos pos) {
             if (isPlayerWorld(this.world))
-                field.lightChanged(pos.getX() >> 4, pos.getY() >> 4, pos.getZ() >> 4);
+                field.lightChangedAt(pos.getX(), pos.getY(), pos.getZ());
         }
 
         @Override

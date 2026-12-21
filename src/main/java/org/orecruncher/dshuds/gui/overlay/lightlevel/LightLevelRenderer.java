@@ -99,7 +99,8 @@ final class LightLevelRenderer {
             GlStateManager.disablePolygonOffset();
             GlStateManager.enableCull();
             GlStateManager.depthMask(true);
-            mc.entityRenderer.enableLightmap();
+            // The lightmap stays off, as vanilla left it for this event: turned back on, the HUD drew through it
+            // (darker at night) wherever the hand's drawing doesn't turn it off again (third person, F1, sleeping)
             OpenGlState.pop(glState);
         }
     }

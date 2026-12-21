@@ -67,10 +67,19 @@ Dynamic Surroundings (3.6 only named it for load order); it works beside it.
 - The potion HUD draws each effect as vanilla's inventory does: the status icon if the potion has one, then Forge's
   newer `renderInventoryEffect(effect, gui, x, y, z)`. Forge's newer hooks call the deprecated ones, not the other
   way round: calling the deprecated `renderHUDEffect`/`renderInventoryEffect` missed mods overriding only the newer
-  ones (Scaling Feast's icons were invisible, #13).
+  ones (Scaling Feast's icons were invisible, #13). A potion with no status icon whose class overrides only
+  `renderHUDEffect` is drawn through that (what 3.6 called for icon-less potions; found by reflection, kept per
+  class). The mod's drawing is guarded: a throw (an `Error` from a mod built against another API included) leaves
+  that potion's drawing out, logged once, and finishes the Tessellator if it was left building; the panel's matrix
+  is popped whatever happens.
+- Effects whose mod draws its own text (`shouldRenderInvText` false) are listed, their text left to the mod, as the
+  inventory does: left out, they showed nowhere. The top right anchor places the panel by its 142 wide (it used 120
+  and ran off the edge). Under 4/255 transparency no text is drawn (the font draws such an alpha opaque). It ends
+  blended and untinted, as vanilla's icons leave it; `GuiDraw.end()` leaves blend on too, as Forge does after the HUD.
 - Each effect's level follows its name at every level (`PotionHud.levelText`: the language's `enchantment.level.N`,
   vanilla's to X, then the number); vanilla's inventory stops at IV. RLCraft's RLMixins patched that into the HUD's
   class before 4.0.0 (`dshuds.hud.PotionHUD$PotionInfo`); since the class moved its mixin finds nothing, a warning only.
+  The amplifier reaches the client as a signed byte, so it is read `& 0xFF`: levels 129 to 256 showed none.
 - Hide Inventory Potion List (`potionHud.hideInventoryList`, #2): `PotionHud` clears `InventoryEffectRenderer`'s
   `hasActivePotionEffects` (`field_147045_u`, by reflection) in `GuiContainerEvent.DrawForeground`, the one point
   inside `drawScreen` after `GuiInventory` sets it each frame and before the list is drawn; and cancels
@@ -108,12 +117,23 @@ Dynamic Surroundings (3.6 only named it for load order); it works beside it.
   the brighter of block light and the sky's is at most the Mob Spawn Light Threshold (7, `EntityMob`'s); caution
   where only the sky keeps it above that. A thunderstorm darkens the sky by 10, night by up to 11. 1.12.2 has no
   block light limit per dimension (26.x's `blockLimit`, passed as 15).
+- A spot holding a block with a collision box of any height (a slab, farmland, a path, a carpet, snow past one layer)
+  is never a spawn spot: vanilla's placement check passes it, but the mob collides there (`isNotColliding`). Such a
+  spot is labeled only where the spot above isn't: its top is that spot's floor, and both were labeled there, one
+  over the other (the upper one stays, with the space's own light). On snow, labels sit on its top as drawn (the
+  collision is a layer lower); one layer of snow is nothing to stand on for the spot above. Where the occupied spot
+  is labeled, a slab, stairs, farmland or a path (opaque in 1.12.2, storing 0) reads the brightest neighbor above or
+  beside, as `World.getLight(pos, true)` does; not the other blocks the game reads so (plants, torches: every block
+  with no opacity), which store their own (a torch's spot read 13). 26.x reads its light engine. A red 0 showed on
+  every slab floor and farm. A light change marks the sections below and beside where it is at their edge.
 - Drawing (`LightLevelRenderer`, at `RenderWorldLastEvent`): one batch of quads from `LightLevelAtlas`, the numbers
   0 to 15 drawn once into a texture through OreLib's `GeneratedTexture` (a framebuffer read back, so stored bottom
   row first: `sampledV`), before the frame (`RenderTickEvent` start). Redrawn after a resource reload or a change to
   the Unicode font. Where framebuffers aren't safe (OptiFine, or switched off: `OpenGlUtil.areFrameBuffersSafe`)
   each number is drawn with the font instead, as 3.6 did; that path hasn't been tried in game yet. A throw while
-  drawing turns the overlay off and is logged.
+  drawing turns the overlay off and is logged. A failed atlas draw (OreLib 3.7.0's `tryUpdateTexture` says so; it
+  used to print the error and leave a blank texture taken as drawn) falls back to the font. The lightmap is left
+  off after drawing, as vanilla had it: turned back on, the HUD drew darker at night in third person and with F1.
 - Its sections are culled by a `Frustum` worked out each frame as drawing starts (`ClippingHelperImpl.getInstance()`
   reads the GL matrices then): that helper is one shared instance, worked out again by whoever asks, and one kept
   from earlier held whatever a mod last set (Malisis Doors' Hi-tech door, drawn with its own matrices: whole sections

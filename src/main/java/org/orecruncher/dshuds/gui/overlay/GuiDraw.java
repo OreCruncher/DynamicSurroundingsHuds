@@ -40,9 +40,10 @@ final class GuiDraw {
         GlStateManager.color(1F, 1F, 1F, 1F);
     }
 
+    // Blend is left on, as Forge leaves it after the HUD (GuiIngameForge): turned off, other mods' translucent drawing
+    // after ours came out opaque while the compass or watch showed
     static void end() {
         GlStateManager.enableAlpha();
-        GlStateManager.disableBlend();
     }
 
     /**

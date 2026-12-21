@@ -25,6 +25,10 @@
 package org.orecruncher.dshuds.gui.overlay;
 
 import java.util.Collection;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
@@ -50,6 +54,7 @@ import java.lang.reflect.Field;
 import net.minecraft.client.gui.inventory.GuiContainer;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.InventoryEffectRenderer;
+import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
@@ -158,12 +163,13 @@ public final class PotionHud extends Gui {
 	/**
 	 * An effect's level after its name: none at level I, the language's numeral where it has one (vanilla's go to X),
 	 * the number past that. Vanilla's inventory stops at IV, and showed nothing above it (RLCraft's RLMixins patched
-	 * that in for the HUD's class of before 4.0.0).
+	 * that in for the HUD's class of before 4.0.0). The client has the amplifier as the server sent it, a byte read
+	 * signed (SPacketEntityEffect): 128 to 255 arrive as -128 to -1, levels 129 to 256 that showed none.
 	 */
 	@Nullable
 	static String levelText(final int amplifier, @Nonnull final Predicate<String> hasKey,
 			@Nonnull final Function<String, String> format) {
-		final int level = amplifier + 1;
+		final int level = (amplifier & 0xFF) + 1;
 		if (level < 2)
 			return null;
 		final String key = "enchantment.level." + level;
@@ -172,9 +178,11 @@ public final class PotionHud extends Gui {
 
 	protected final ObjectArray<PotionInfo> potions = new ObjectArray<>();
 
+	// An effect whose mod draws its own text (shouldRenderInvText false, its renderInventoryEffect drawing it) is
+	// listed, as the inventory lists it: left out, it showed nowhere, vanilla's icons being hidden
 	private boolean skipDisplay(@Nonnull final PotionEffect effect) {
 		final Potion potion = effect.getPotion();
-		return potion == null || !potion.shouldRenderHUD(effect) || !potion.shouldRenderInvText(effect);
+		return potion == null || !potion.shouldRenderHUD(effect);
 	}
 
 	private boolean f3Active() {
@@ -259,12 +267,17 @@ public final class PotionHud extends Gui {
 		}
 
 		final ScaledResolution resolution = event.getResolution();
+		// The panel is drawn 2 in and 140 wide: placed by 120, the top right anchor's ran off the right edge
 		final float GUITOP = ModOptions.potionHud.topOffset;
 		final float GUILEFT = ModOptions.potionHud.anchor == PotionHudAnchor.TOP_LEFT
 				? ModOptions.potionHud.leftOffset
 				: resolution.getScaledWidth() - ModOptions.potionHud.leftOffset
-						- 120 * ModOptions.potionHud.scale;
+						- PANEL_RIGHT * ModOptions.potionHud.scale;
 		final float SCALE = ModOptions.potionHud.scale;
+		final float alpha = ModOptions.potionHud.transparency;
+		// The font draws a color whose alpha is under 4 of 255 fully opaque: below that, no text, as the panel shows
+		// next to nothing
+		final boolean drawText = alpha * 255F >= 4F;
 
 		final Minecraft mc = Minecraft.getMinecraft();
 		final FontRenderer font = mc.fontRenderer;
@@ -273,50 +286,107 @@ public final class PotionHud extends Gui {
 		int guiTop = 2;
 
 		GlStateManager.pushMatrix();
-		GlStateManager.translate(GUILEFT, GUITOP, 0.0F);
-		GlStateManager.scale(SCALE, SCALE, SCALE);
-		GlStateManager.enableAlpha();
-		GlStateManager.enableBlend();
+		try {
+			GlStateManager.translate(GUILEFT, GUITOP, 0.0F);
+			GlStateManager.scale(SCALE, SCALE, SCALE);
+			GlStateManager.enableAlpha();
+			GlStateManager.enableBlend();
 
-		int k = 33;
+			int k = 33;
 
-		if (this.potions.size() > 7) {
-			k = 198 / (this.potions.size() - 1);
-		}
-
-		for (final PotionInfo potion : this.potions) {
-
-			mc.getTextureManager().bindTexture(GuiContainer.INVENTORY_BACKGROUND);
-
-			GlStateManager.color(1.0F, 1.0F, 1.0F, ModOptions.potionHud.transparency);
-			this.drawTexturedModalRect(guiLeft, guiTop, 0, 166, 140, 32);
-
-			// As vanilla's inventory draws an effect (InventoryEffectRenderer), which this looks like: the icon, then
-			// the potion's own drawing. Through Forge's newer renderInventoryEffect, which calls the deprecated one:
-			// a mod overriding only the newer one (Scaling Feast) had no icon when the deprecated ones were called (#13)
-			if (potion.hasStatusIcon()) {
-				final int l = potion.getStatusIconIndex();
-				this.drawTexturedModalRect(guiLeft + 6, guiTop + 7, 0 + l % 8 * 18, 198 + l / 8 * 18, 18, 18);
+			if (this.potions.size() > 7) {
+				k = 198 / (this.potions.size() - 1);
 			}
 
+			for (final PotionInfo potion : this.potions) {
+
+				mc.getTextureManager().bindTexture(GuiContainer.INVENTORY_BACKGROUND);
+
+				GlStateManager.color(1.0F, 1.0F, 1.0F, alpha);
+				this.drawTexturedModalRect(guiLeft, guiTop, 0, 166, 140, 32);
+
+				// As vanilla's inventory draws an effect (InventoryEffectRenderer), which this looks like: the icon,
+				// then the potion's own drawing. Through Forge's newer renderInventoryEffect, which calls the deprecated
+				// one: a mod overriding only the newer one (Scaling Feast) had no icon when the deprecated ones were
+				// called (#13). A mod that draws its icon only in renderHUDEffect gets that, as before 4.0.0
+				if (potion.hasStatusIcon()) {
+					final int l = potion.getStatusIconIndex();
+					this.drawTexturedModalRect(guiLeft + 6, guiTop + 7, 0 + l % 8 * 18, 198 + l / 8 * 18, 18, 18);
+				}
+				this.drawModded(potion, guiLeft, guiTop, alpha);
+
+				final String potionText = potion.getEffectText();
+				final String durationText = potion.getDurationText();
+				if (drawText && potionText != null) {
+					font.drawStringWithShadow(potionText, guiLeft + 10 + 18, guiTop + 6, potion.getEffectColor());
+					font.drawStringWithShadow(durationText, guiLeft + 10 + 18, guiTop + 6 + 10,
+							potion.getDurationColor());
+				}
+
+				guiTop += k;
+			}
+		} finally {
+			// Left as vanilla's potion icons leave it: blended, untinted (alpha test and blend were turned off, which
+			// the HUD's later parts and other mods' drawing didn't expect)
+			GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+			GlStateManager.popMatrix();
+		}
+	}
+
+	private static final int PANEL_RIGHT = 142;
+
+	// Potions whose mod's drawing failed, logged once each; the rest of the HUD draws on
+	private final Set<Potion> failed = new HashSet<>();
+	// Whether a potion's class draws its icon only through renderHUDEffect (not renderInventoryEffect)
+	private final Map<Class<?>, Boolean> hudOnly = new HashMap<>();
+
+	/**
+	 * A mod's own drawing for its effect, guarded: one that throws (a mod built against another Forge or API) costs
+	 * its icon, logged once, not the game each frame. The Tessellator is finished if it was left building, so the
+	 * next panel draws.
+	 */
+	private void drawModded(@Nonnull final PotionInfo info, final int x, final int y, final float alpha) {
+		final Potion potion = info.getPotion();
+		if (this.failed.contains(potion))
+			return;
+		try {
+			if (!info.hasStatusIcon() && this.hudOnly.computeIfAbsent(potion.getClass(), PotionHud::drawsOnlyInHud))
+				potion.renderHUDEffect(info.getPotionEffect(), this, x + 3, y + 4, this.zLevel, alpha);
+			else
+				potion.renderInventoryEffect(info.getPotionEffect(), this, x, y, this.zLevel);
+		} catch (final VirtualMachineError fatal) {
+			throw fatal;
+		} catch (final Throwable t) {
+			this.failed.add(potion);
+			ModBase.log().error(String.format("Potion HUD: drawing %s's icon failed; it is left out (logged once)",
+					potion.getRegistryName()), t);
 			try {
-				potion.getPotion().renderInventoryEffect(potion.getPotionEffect(), this, guiLeft, guiTop, this.zLevel);
-			} catch (final Exception ex) {
-				;
+				// Throws if it isn't building, which is how 1.12.2 tells
+				Tessellator.getInstance().getBuffer().finishDrawing();
+			} catch (final IllegalStateException notBuilding) {
+				// Nothing to finish
 			}
-
-			final String potionText = potion.getEffectText();
-			final String durationText = potion.getDurationText();
-			if (potionText != null) {
-				font.drawStringWithShadow(potionText, guiLeft + 10 + 18, guiTop + 6, potion.getEffectColor());
-				font.drawStringWithShadow(durationText, guiLeft + 10 + 18, guiTop + 6 + 10, potion.getDurationColor());
-			}
-
-			guiTop += k;
 		}
+	}
 
-		GlStateManager.disableAlpha();
-		GlStateManager.disableBlend();
-		GlStateManager.popMatrix();
+	// A potion class that overrides renderHUDEffect but neither renderInventoryEffect: its icon is drawn there
+	private static boolean drawsOnlyInHud(@Nonnull final Class<?> type) {
+		final boolean hud = overrides(type, "renderHUDEffect", PotionEffect.class, Gui.class, int.class, int.class,
+				float.class, float.class)
+				|| overrides(type, "renderHUDEffect", int.class, int.class, PotionEffect.class, Minecraft.class,
+						float.class);
+		final boolean inventory = overrides(type, "renderInventoryEffect", PotionEffect.class, Gui.class, int.class,
+				int.class, float.class)
+				|| overrides(type, "renderInventoryEffect", int.class, int.class, PotionEffect.class, Minecraft.class);
+		return hud && !inventory;
+	}
+
+	private static boolean overrides(@Nonnull final Class<?> type, @Nonnull final String name,
+			@Nonnull final Class<?>... parameters) {
+		try {
+			return type.getMethod(name, parameters).getDeclaringClass() != Potion.class;
+		} catch (final NoSuchMethodException ex) {
+			return false;
+		}
 	}
 }
